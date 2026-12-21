@@ -1,6 +1,7 @@
 package com.elwaseet.backend.controller;
 
 import com.elwaseet.backend.dto.dispute.DisputeDTO;
+import com.elwaseet.backend.dto.dispute.DisputeDetailDTO;
 import com.elwaseet.backend.dto.dispute.DisputeListDTO;
 import com.elwaseet.backend.dto.dispute.ResolveDisputeRequest;
 import com.elwaseet.backend.entity.AdminUser;
@@ -58,9 +59,8 @@ public class AdminDisputeController {
      * GET /api/admin/disputes/{id}
      */
     @GetMapping("/{id}")
-    public ResponseEntity<Dispute> getDispute(@PathVariable Long id) {
-        Dispute dispute = disputeService.getDisputeById(id);
-        return ResponseEntity.ok(dispute);
+    public ResponseEntity<DisputeDetailDTO> getDispute(@PathVariable Long id) {
+        return ResponseEntity.ok(new DisputeDetailDTO(disputeService.getDisputeById(id)));
     }
 
     /**

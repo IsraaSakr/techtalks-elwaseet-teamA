@@ -119,6 +119,10 @@ public class AuthService {
         if (!user.getIsEmailVerified()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Email not verified");
         }
+
+        if (user.isBanned()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account has been banned");
+        }
         
         // Record login time
         user.recordLogin();

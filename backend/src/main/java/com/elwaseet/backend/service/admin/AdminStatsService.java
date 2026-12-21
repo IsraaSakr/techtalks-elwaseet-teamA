@@ -54,6 +54,7 @@ public class AdminStatsService {
         long totalJobs = jobRepository.count();
 
         long activeJobs = jobRepository.countByStatus(JobStatus.OPEN)
+                + jobRepository.countByStatus(JobStatus.IN_REVIEW)
                 + jobRepository.countByStatus(JobStatus.IN_PROGRESS);
 
         long completedJobs = jobRepository.countByStatus(JobStatus.COMPLETED);

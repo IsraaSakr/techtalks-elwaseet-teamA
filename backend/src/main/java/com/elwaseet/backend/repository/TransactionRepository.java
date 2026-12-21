@@ -11,7 +11,7 @@ import java.util.Optional;
 
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
-    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t WHERE t.status = 'CONFIRMED'")
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t WHERE t.status IN ('CONFIRMED', 'PAID')")
     BigDecimal sumCompletedTransactionAmounts();
 
     // Query by provider's userId
