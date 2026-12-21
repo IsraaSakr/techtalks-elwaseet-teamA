@@ -119,6 +119,15 @@ export const capitalize = (str) => {
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 };
 
+export const getInitials = (name) =>
+  (name || '?').split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
+
+// When a provider can start. Older applications only have the free text
+export const formatAvailability = (application) =>
+  application.availableDate
+    ? `From ${formatDateTime(application.availableDate)}`
+    : application.availability || 'Not specified';
+
 // 'MOUNT_LEBANON' -> 'Mount Lebanon'
 export const formatLocation = (value) =>
   LOCATIONS.find((l) => l.value === value)?.label || value || 'N/A';

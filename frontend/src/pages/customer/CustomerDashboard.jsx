@@ -11,6 +11,7 @@ import CountUp from '../../components/ui/CountUp';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { EmptyState } from '../../components/shared/EmptyState';
 import { jobsAPI, transactionsAPI } from '../../lib/api';
+import { useAuth } from '../../hooks/useAuth';
 import { ROUTES, JOB_STATUS, TRANSACTION_STATUS } from '../../lib/constants';
 import ScrollReveal from '../../components/ui/ScrollReveal';
 
@@ -85,6 +86,7 @@ const JobList = ({ jobs }) => {
 };
 
 export const CustomerDashboard = () => {
+    const { isProvider } = useAuth();
     const [activeTab, setActiveTab] = useState('all');
     const [jobs, setJobs] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -124,7 +126,7 @@ export const CustomerDashboard = () => {
             {/* Header */}
             <ScrollReveal>
                 <div className="flex flex-col items-center justify-center gap-2 text-center py-8">
-                    <h1 className="text-4xl font-bold text-gray-900 tracking-tight sm:text-5xl">Dashboard</h1>
+                    <h1 className="text-4xl font-bold text-gray-900 tracking-tight sm:text-5xl">{isProvider() ? 'My Posted Jobs' : 'Dashboard'}</h1>
                     <p className="text-lg text-gray-600 max-w-2xl">Manage your jobs and track progress from one central hub</p>
                 </div>
             </ScrollReveal>

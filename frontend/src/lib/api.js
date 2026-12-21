@@ -130,7 +130,7 @@ export const jobsAPI = {
 export const applicationsAPI = {
     /**
      * Providers only.
-     * data: { quotedPrice, message, availability, estimatedHours, availableDate }
+     * data: { quotedPrice, message, availableDate: 'YYYY-MM-DDTHH:mm' }
      */
     apply: (jobId, data, photos) => api.post(`/api/jobs/${jobId}/apply`, toMultipart(data, photos)),
     /** Array of applications. Job owner only */
@@ -214,9 +214,11 @@ export const providersAPI = {
 export const userAPI = {
     /** { name, phone: '+961XXXXXXXX', location } */
     updateProfile: (data) => api.put('/api/users/me', data),
+    /** Providers only: my own page, with services and portfolioPhotos */
+    getProviderProfile: () => api.get('/api/users/me/profile'),
     /** Providers only: { bio, serviceAreas, availabilityDescription } */
     updateProviderProfile: (data) => api.put('/api/users/me/profile', data),
-    /** Providers only: { serviceName, price, description } */
+    /** Providers only: { serviceName, price, description, categoryId } */
     addService: (data) => api.post('/api/users/me/services', data),
     deleteService: (serviceId) => api.delete(`/api/users/me/services/${serviceId}`),
     uploadPortfolio: (photos) => api.post('/api/users/me/portfolio', photosOnly(photos)),

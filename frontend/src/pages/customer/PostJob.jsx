@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Button } from '../../components/ui/button';
@@ -6,10 +6,11 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '../../components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { Alert, AlertDescription } from '../../components/ui/alert';
 import { AlertCircle, Loader2, Upload, X } from 'lucide-react';
-import { jobsAPI, categoriesAPI } from '../../lib/api';
+import { CategorySelect } from '../../components/shared/CategorySelect';
+import { jobsAPI } from '../../lib/api';
 import { ROUTES, VALIDATION, LOCATIONS, URGENCY_LEVELS } from '../../lib/constants';
 import { validators, errorText, capitalize } from '../../lib/utils';
 import ScrollReveal from '../../components/ui/ScrollReveal';
@@ -25,17 +26,10 @@ export const PostJob = () => {
         budgetMin: '',
         budgetMax: '',
     });
-    const [categories, setCategories] = useState([]);
     const [photos, setPhotos] = useState([]);
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
     const [apiError, setApiError] = useState('');
-
-    useEffect(() => {
-        categoriesAPI.getAll()
-            .then((data) => setCategories(data.categories))
-            .catch(() => setApiError('Could not load the categories. Please refresh the page.'));
-    }, []);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -231,23 +225,7 @@ export const PostJob = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label>Category *</Label>
-                                <Select value={formData.categoryId} onValueChange={handleSelect('categoryId')} disabled={loading}>
-                                    <SelectTrigger aria-label="Category">
-                                        <SelectValue placeholder="Select a category" />
-                                    </SelectTrigger>
-                                    <SelectContent className="max-h-72">
-                                        {categories.map(parent => (
-                                            <SelectGroup key={parent.categoryId}>
-                                                <SelectLabel>{parent.categoryName}</SelectLabel>
-                                                {(parent.subcategories?.length ? parent.subcategories : [parent]).map(category => (
-                                                    <SelectItem key={category.categoryId} value={String(category.categoryId)}>
-                                                        {category.categoryName}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectGroup>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <CategorySelect value={formData.categoryId} onChange={handleSelect('categoryId')} disabled={loading} />
                                 {errors.categoryId && (
                                     <p className="text-sm text-red-600">{errors.categoryId}</p>
                                 )}

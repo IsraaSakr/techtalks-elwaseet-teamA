@@ -6,7 +6,7 @@ import { DollarSign, Calendar, MapPin, Search, Clock, CheckCircle, XCircle } fro
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { EmptyState } from '../../components/shared/EmptyState';
 import { applicationsAPI, transactionsAPI } from '../../lib/api';
-import { formatCurrency, formatDate, errorText } from '../../lib/utils';
+import { formatCurrency, formatDate, formatAvailability, errorText } from '../../lib/utils';
 import { TRANSACTION_STATUS } from '../../lib/constants';
 import { Button } from '../../components/ui/button';
 import { StatusBadge } from '../../components/shared/StatusBadge';
@@ -57,9 +57,12 @@ export const MyApplications = () => {
         />
     );
 
-    const filterApplications = (status) => {
-        if (!status) return applications;
-        return applications.filter(app => app.status === status);
+    const isPaid = (app) => app.status === 'ACCEPTED' && transactions[app.jobId]?.status === TRANSACTION_STATUS.PAID;
+
+    // A paid job moves from the Accepted tab to the Paid tab
+    const filterApplications = (tab) => {
+        if (tab === 'PAID') return applications.filter(isPaid);
+        return applications.filter(app => app.status === tab && !isPaid(app));
     };
 
     if (loading) {
@@ -82,7 +85,7 @@ export const MyApplications = () => {
                     <CardHeader>
                         <CardTitle className="hidden">Applications</CardTitle>
                         <Tabs defaultValue="all" className="w-full">
-                            <TabsList className="grid w-full grid-cols-4 p-1 bg-gray-100/80 rounded-xl mb-6">
+                            <TabsList className="grid w-full grid-cols-5 p-1 bg-gray-100/80 rounded-xl mb-6">
                                 <TabsTrigger value="all" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm transition-all duration-200">
                                     All Applications
                                 </TabsTrigger>
@@ -91,6 +94,9 @@ export const MyApplications = () => {
                                 </TabsTrigger>
                                 <TabsTrigger value="ACCEPTED" className="rounded-lg data-[state=active]:bg-green-50 data-[state=active]:text-green-700 data-[state=active]:shadow-sm transition-all duration-200">
                                     Accepted
+                                </TabsTrigger>
+                                <TabsTrigger value="PAID" className="rounded-lg data-[state=active]:bg-emerald-50 data-[state=active]:text-emerald-700 data-[state=active]:shadow-sm transition-all duration-200">
+                                    Paid
                                 </TabsTrigger>
                                 <TabsTrigger value="REJECTED" className="rounded-lg data-[state=active]:bg-red-50 data-[state=active]:text-red-700 data-[state=active]:shadow-sm transition-all duration-200">
                                     Rejected
@@ -119,6 +125,14 @@ export const MyApplications = () => {
                                     <EmptyState title="No accepted applications" description="Your accepted applications will appear here" />
                                 ) : (
                                     filterApplications('ACCEPTED').map(renderCard)
+                                )}
+                            </TabsContent>
+
+                            <TabsContent value="PAID" className="space-y-4">
+                                {filterApplications('PAID').length === 0 ? (
+                                    <EmptyState title="No paid jobs yet" description="Jobs appear here once the customer releases the payment" />
+                                ) : (
+                                    filterApplications('PAID').map(renderCard)
                                 )}
                             </TabsContent>
 
@@ -188,7 +202,7 @@ const ApplicationCard = ({ application, transaction, onAction }) => {
                         </div>
                         <div className="flex items-center gap-1.5 text-sm text-gray-600 px-2">
                             <Calendar className="w-4 h-4 text-gray-400" />
-                            <span>Available: {application.availability}</span>
+                            <span>Available: {formatAvailability(application)}</span>
                         </div>
                         <div className="flex items-center gap-1.5 text-sm text-gray-500 px-2 ml-auto sm:ml-0">
                             <Clock className="w-4 h-4 text-gray-400" />

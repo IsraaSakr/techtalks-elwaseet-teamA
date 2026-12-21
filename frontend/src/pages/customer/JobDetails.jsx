@@ -9,7 +9,7 @@ import { MapPin, DollarSign, Calendar, User, CheckCircle } from 'lucide-react';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { StatusBadge } from '../../components/shared/StatusBadge';
 import { jobsAPI, applicationsAPI, transactionsAPI, reviewsAPI } from '../../lib/api';
-import { formatCurrency, formatDate, formatLocation, fileUrl, errorText } from '../../lib/utils';
+import { formatCurrency, formatDate, formatLocation, formatAvailability, fileUrl, errorText } from '../../lib/utils';
 import { ROUTES, TRANSACTION_STATUS } from '../../lib/constants';
 import { useAuth } from '../../context/AuthContext';
 
@@ -207,7 +207,7 @@ export const JobDetails = () => {
                                                     </Badge>
                                                     <Badge variant="outline" className="flex items-center gap-1 px-3 py-1">
                                                         <Calendar className="w-3.5 h-3.5" />
-                                                        <span>{app.availability}</span>
+                                                        <span>{formatAvailability(app)}</span>
                                                     </Badge>
                                                 </div>
                                             </div>

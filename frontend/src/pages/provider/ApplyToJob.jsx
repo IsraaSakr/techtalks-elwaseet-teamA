@@ -7,7 +7,7 @@ import { Textarea } from '../../components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Badge } from '../../components/ui/badge';
 import { Alert, AlertDescription } from '../../components/ui/alert';
-import { MapPin, DollarSign, Calendar, AlertCircle, Clock, Loader2, ArrowLeft, Send } from 'lucide-react';
+import { MapPin, DollarSign, AlertCircle, Clock, Loader2, ArrowLeft, Send } from 'lucide-react';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { jobsAPI, applicationsAPI } from '../../lib/api';
 import { formatCurrency, formatDate, formatLocation, fileUrl, errorText } from '../../lib/utils';
@@ -23,7 +23,7 @@ export const ApplyToJob = () => {
     const [apiError, setApiError] = useState('');
     const [formData, setFormData] = useState({
         quote: '',
-        availability: '',
+        availableDate: '',
         message: '',
     });
     const [errors, setErrors] = useState({});
@@ -64,8 +64,10 @@ export const ApplyToJob = () => {
             newErrors.quote = `Quote must be between ${formatCurrency(job.budgetMin)} and ${formatCurrency(job.budgetMax)}`;
         }
 
-        if (!formData.availability.trim()) {
-            newErrors.availability = 'Please specify your availability';
+        if (!formData.availableDate) {
+            newErrors.availableDate = 'Please choose when you can start';
+        } else if (new Date(formData.availableDate) < new Date()) {
+            newErrors.availableDate = 'Please choose a time in the future';
         }
 
         if (!formData.message.trim()) {
@@ -91,7 +93,7 @@ export const ApplyToJob = () => {
         try {
             await applicationsAPI.apply(id, {
                 quotedPrice: parseFloat(formData.quote),
-                availability: formData.availability,
+                availableDate: formData.availableDate,
                 message: formData.message,
             });
 
@@ -233,22 +235,18 @@ export const ApplyToJob = () => {
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="availability" className="text-base font-medium">Availability *</Label>
-                                    <div className="relative">
-                                        <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                                        <Input
-                                            id="availability"
-                                            maxLength={500}
-                                            name="availability"
-                                            value={formData.availability}
-                                            onChange={handleChange}
-                                            placeholder="e.g., Can start tomorrow"
-                                            disabled={submitting}
-                                            className="pl-10 h-12 text-lg"
-                                        />
-                                    </div>
-                                    {errors.availability && (
-                                        <p className="text-sm text-red-600">{errors.availability}</p>
+                                    <Label htmlFor="availableDate" className="text-base font-medium">When can you start? *</Label>
+                                    <Input
+                                        id="availableDate"
+                                        name="availableDate"
+                                        type="datetime-local"
+                                        value={formData.availableDate}
+                                        onChange={handleChange}
+                                        disabled={submitting}
+                                        className="h-12 text-lg"
+                                    />
+                                    {errors.availableDate && (
+                                        <p className="text-sm text-red-600">{errors.availableDate}</p>
                                     )}
                                 </div>
                             </div>

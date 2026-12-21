@@ -1,135 +1,93 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Input } from '../../components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
-import { Tabs, TabsList, TabsTrigger } from '../../components/ui/tabs';
-import { Search } from 'lucide-react';
+import { Button } from '../../components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
+import { CategorySelect } from '../../components/shared/CategorySelect';
 import { ProviderCard } from '../../components/shared/ProviderCard';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { EmptyState } from '../../components/shared/EmptyState';
-import { SERVICE_CATEGORIES, ROUTES } from '../../lib/constants';
-import { mockProviders } from '../../lib/mockData';
+import { providersAPI } from '../../lib/api';
+import { errorText } from '../../lib/utils';
+import { ROUTES, LOCATIONS } from '../../lib/constants';
 
 export const BrowseProviders = () => {
-    console.log("Rendering BrowseProviders - TEST MODE (NO ProviderCard)");
     const navigate = useNavigate();
-    const [providers] = useState(mockProviders);
-    const [loading] = useState(false);
-    const [filters, setFilters] = useState({
-        search: '',
-        category: 'all',
-        location: '',
-    });
+    const [filters, setFilters] = useState({ category: 'all', location: 'all', minRating: 'all' });
+    const [page, setPage] = useState(0);
+    const [result, setResult] = useState(null);
+    const [error, setError] = useState('');
 
-    const handleFilterChange = (key, value) => {
+    useEffect(() => {
+        let ignore = false; // drops a slow answer that arrives after the filters changed again
+        const active = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== 'all'));
+
+        providersAPI.getAll({ ...active, page, size: 12 })
+            .then(data => {
+                if (ignore) return;
+                setResult(data);
+                setError('');
+            })
+            .catch(err => !ignore && setError(errorText(err)));
+
+        return () => { ignore = true; };
+    }, [filters, page]);
+
+    const setFilter = (key) => (value) => {
+        setPage(0);
         setFilters(prev => ({ ...prev, [key]: value }));
     };
 
-    const handleViewProfile = (providerId) => {
-        navigate(ROUTES.PROVIDER_PROFILE(providerId));
-    };
-
-    const filteredProviders = providers.filter(provider => {
-        if (filters.search && (!provider.fullName || !provider.fullName.toLowerCase().includes(filters.search.toLowerCase()))) {
-            return false;
-        }
-        if (filters.category && filters.category !== 'all' && !provider.services?.includes(filters.category)) {
-            return false;
-        }
-        if (filters.location && !provider.location.toLowerCase().includes(filters.location.toLowerCase())) {
-            return false;
-        }
-        return true;
-    });
-
-    if (loading) {
-        return <LoadingSpinner />;
-    }
-
     return (
-        <div className="space-y-6" >
-            {/* Header */}
-            <div className="flex flex-col items-center justify-center gap-2 text-center py-8">
-                <h1 className="text-4xl font-bold text-gray-900 tracking-tight sm:text-5xl">Browse Providers</h1>
-                <p className="text-lg text-gray-600 max-w-2xl">Find trusted service providers in your area</p>
+        <div className="space-y-6">
+            <div className="text-center py-6">
+                <h1 className="text-4xl font-bold text-gray-900 tracking-tight">Browse Providers</h1>
+                <p className="text-lg text-gray-600 mt-2">Find trusted service providers in your area</p>
             </div>
 
-            {/* Filters & Results */}
-            <Card>
-                    <CardHeader>
-                        <CardTitle className="text-2xl font-bold text-center border-b border-gray-200 border-b-2 pb-2">Filter Providers</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="flex flex-col md:flex-row gap-4 mb-6">
-                            <div className="flex-1 space-y-2">
-                                <div className="relative">
-                                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                                    <Input
-                                        placeholder="Search providers..."
-                                        value={filters.search}
-                                        onChange={(e) => handleFilterChange('search', e.target.value)}
-                                        className="pl-10"
-                                    />
-                                </div>
-                            </div>
-                            <div className="flex-1 space-y-2">
-                                <Input
-                                    placeholder="Filter by location..."
-                                    value={filters.location}
-                                    onChange={(e) => handleFilterChange('location', e.target.value)}
-                                />
-                            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-white border rounded-lg p-4">
+                <CategorySelect value={filters.category} onChange={setFilter('category')} allLabel="All categories" />
+                <Select value={filters.location} onValueChange={setFilter('location')}>
+                    <SelectTrigger aria-label="Location"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All locations</SelectItem>
+                        {LOCATIONS.map(l => <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+                <Select value={filters.minRating} onValueChange={setFilter('minRating')}>
+                    <SelectTrigger aria-label="Rating"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">Any rating</SelectItem>
+                        <SelectItem value="3">3 stars and up</SelectItem>
+                        <SelectItem value="4">4 stars and up</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+
+            {error && <p className="text-center text-red-600">{error}</p>}
+            {!result && !error && <LoadingSpinner />}
+            {result?.content.length === 0 && (
+                <EmptyState icon="search" title="No providers found" description="Try changing your filters" />
+            )}
+            {result?.content.length > 0 && (
+                <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        {result.content.map(provider => (
+                            <ProviderCard
+                                key={provider.profileId}
+                                provider={provider}
+                                onViewProfile={(id) => navigate(ROUTES.PROVIDER_PROFILE(id))}
+                            />
+                        ))}
+                    </div>
+                    {result.totalPages > 1 && (
+                        <div className="flex items-center justify-center gap-4">
+                            <Button variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
+                            <span className="text-sm text-gray-600">Page {page + 1} of {result.totalPages}</span>
+                            <Button variant="outline" disabled={page + 1 >= result.totalPages} onClick={() => setPage(page + 1)}>Next</Button>
                         </div>
-
-                        <Tabs defaultValue="all" className="w-full" onValueChange={(value) => handleFilterChange('category', value)}>
-                            <div className="overflow-x-auto pb-4 scrollbar-hide">
-                                <TabsList className="bg-transparent p-1 gap-2 flex w-max">
-                                    <TabsTrigger 
-                                        value="all"
-                                        className="data-[state=active]:bg-primary/10 data-[state=active]:backdrop-blur-sm data-[state=active]:text-primary data-[state=active]:border-primary/50 data-[state=active]:border shadow-none rounded-lg transition-all duration-300"
-                                    >
-                                        All
-                                    </TabsTrigger>
-                                    {SERVICE_CATEGORIES.map(category => (
-                                        <TabsTrigger 
-                                            key={category}
-                                            value={category}
-                                            className="data-[state=active]:bg-primary/10 data-[state=active]:backdrop-blur-sm data-[state=active]:text-primary data-[state=active]:border-primary/50 data-[state=active]:border shadow-none rounded-lg transition-all duration-300 transform"
-                                        >
-                                            {category}
-                                        </TabsTrigger>
-                                    ))}
-                                </TabsList>
-                            </div>
-
-                            <div className="mt-6">
-                                <div className="flex justify-between items-center mb-4">
-                                    <p className="text-sm text-gray-600">
-                                        {filteredProviders.length} {filteredProviders.length === 1 ? 'provider' : 'providers'} found
-                                    </p>
-                                </div>
-
-                                {filteredProviders.length === 0 ? (
-                                    <EmptyState
-                                        icon="search"
-                                        title="No providers found"
-                                        description="Try adjusting your filters to see more results"
-                                    />
-                                ) : (
-                                    <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
-                                        {filteredProviders.map(provider => (
-                                            <ProviderCard
-                                                key={provider.id}
-                                                provider={provider}
-                                                onViewProfile={handleViewProfile}
-                                            />
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        </Tabs>
-                    </CardContent>
-                </Card>
+                    )}
+                </>
+            )}
         </div>
     );
 };

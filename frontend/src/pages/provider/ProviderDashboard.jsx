@@ -6,6 +6,7 @@ import { Briefcase, Clock, CheckCircle, DollarSign, Search } from 'lucide-react'
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { EmptyState } from '../../components/shared/EmptyState';
 import { applicationsAPI, transactionsAPI } from '../../lib/api';
+import { formatAvailability } from '../../lib/utils';
 import { useAuth } from '../../hooks/useAuth';
 import { ROUTES, APPLICATION_STATUS } from '../../lib/constants';
 import ScrollReveal from '../../components/ui/ScrollReveal';
@@ -191,7 +192,7 @@ export const ProviderDashboard = () => {
                                                    </span>
                                                    <span className="flex items-center gap-1">
                                                        <Clock className="w-4 h-4" />
-                                                       {app.availability}
+                                                       {formatAvailability(app)}
                                                    </span>
                                                 </div>
                                             </div>

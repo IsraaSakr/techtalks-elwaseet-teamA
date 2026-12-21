@@ -47,6 +47,9 @@ export const TRANSACTION_STATUS = {
     RESOLVED: 'RESOLVED',
 };
 
+// Must match the fee in the backend's TransactionService
+export const PLATFORM_FEE = 0.1;
+
 export const DISPUTE_REASONS = [
     { value: 'WORK_INCOMPLETE', label: 'Work not completed' },
     { value: 'WORK_POOR_QUALITY', label: 'Poor quality of work' },
