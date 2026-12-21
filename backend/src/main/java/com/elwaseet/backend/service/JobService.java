@@ -218,6 +218,8 @@ public class JobService {
     }
 
 
+    // Without a transaction the photos added below are never written to the database
+    @Transactional
     public JobResponseDTO createJob(JobRequestDTO dto, MultipartFile[] photos, String customerEmail) {
         // Validation
         if (dto.getBudgetMin() >= dto.getBudgetMax())
@@ -264,10 +266,9 @@ public class JobService {
                 photoUrls.add(photoUrl);
             }
 
-            for (String photoUrl : photoUrls) {
-                JobPhoto jobPhoto = new JobPhoto();
-                jobPhoto.setJob(job);
-                jobPhoto.setPhotoUrl(photoUrl);
+            for (int i = 0; i < photoUrls.size(); i++) {
+                JobPhoto jobPhoto = new JobPhoto(job, photoUrls.get(i));
+                jobPhoto.setUploadOrder(i);
                 job.getPhotos().add(jobPhoto);
             }
         }
