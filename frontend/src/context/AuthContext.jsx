@@ -1,5 +1,5 @@
 import { createContext, useState, useEffect, useContext } from 'react';
-import { storage } from '../lib/utils';
+import { storage, errorText } from '../lib/utils';
 import { authAPI } from '../lib/api';
 import { USER_ROLES } from '../lib/constants';
 
@@ -56,7 +56,7 @@ export const AuthProvider = ({ children }) => {
             const response = await authAPI.register(userData);
             return { success: true, data: response };
         } catch (error) {
-            return { success: false, error: error.message || 'Registration failed' };
+            return { success: false, error: errorText(error, 'Registration failed') };
         }
     };
 

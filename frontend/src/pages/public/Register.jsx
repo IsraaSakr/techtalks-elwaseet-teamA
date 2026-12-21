@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
@@ -137,6 +138,7 @@ const detectLocation = () => {
         setApiError('');
 
         if (!validate()) {
+            toast.error('Please fix the fields marked in red');
             return;
         }
 
@@ -158,7 +160,9 @@ const detectLocation = () => {
                     state: { email: formData.email }
                 });
             } else {
-                setApiError(result.error || 'Registration failed. Please try again.');
+                setApiError(result.error);
+                // The alert is at the top of a long form, so also show it where the user is looking
+                toast.error(result.error);
             }
         } catch (error) {
             console.error(error);
