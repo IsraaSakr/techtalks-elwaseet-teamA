@@ -3,6 +3,7 @@ import { ROUTES } from '../lib/constants';
 import {
     LayoutDashboard,
     Briefcase,
+    ClipboardList,
     Users,
     PlusCircle,
     FileText,
@@ -28,6 +29,10 @@ export const useNavigation = () => {
         { icon: LayoutDashboard, label: 'Dashboard', path: ROUTES.PROVIDER_DASHBOARD },
         { icon: Briefcase, label: 'Browse Jobs', path: ROUTES.BROWSE_JOBS },
         { icon: FileText, label: 'My Applications', path: ROUTES.MY_APPLICATIONS },
+        // Providers can also hire, so they get the customer pages too
+        { icon: ClipboardList, label: 'My Posted Jobs', path: ROUTES.CUSTOMER_DASHBOARD },
+        { icon: PlusCircle, label: 'Post Job', path: ROUTES.POST_JOB },
+        { icon: Users, label: 'Browse Providers', path: ROUTES.BROWSE_PROVIDERS },
         { icon: UserCircle, label: 'Edit Profile', path: ROUTES.EDIT_PROFILE },
         { icon: DollarSign, label: 'Transactions', path: ROUTES.TRANSACTIONS },
     ];
