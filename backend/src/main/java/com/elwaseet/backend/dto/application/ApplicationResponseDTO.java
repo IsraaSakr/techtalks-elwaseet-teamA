@@ -48,6 +48,7 @@ public class ApplicationResponseDTO {
         dto.setQuotedPrice(application.getQuotedPrice());
         dto.setMessage(application.getMessage());
         dto.setAvailability(application.getAvailability());
+        dto.setAvailableDate(application.getAvailableDate());
         dto.setStatus(application.getStatus());
         dto.setAppliedAt(application.getAppliedAt());
         dto.setUpdatedAt(application.getUpdatedAt());

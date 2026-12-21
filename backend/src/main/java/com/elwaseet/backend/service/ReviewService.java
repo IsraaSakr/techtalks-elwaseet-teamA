@@ -261,9 +261,7 @@ public class ReviewService {
         
         if (publicReviews.isEmpty()) {
             // No reviews, reset to zero
-            ProviderProfile profile = providerProfileRepository.findByUser_UserId(providerId)
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "Provider profile not found for user ID: " + providerId));
+            ProviderProfile profile = providerProfileRepository.getOrCreate(userRepository.getReferenceById(providerId));
             
             profile.setAverageRating(BigDecimal.ZERO);
             profile.setTotalReviews(0);
@@ -281,9 +279,7 @@ public class ReviewService {
                 BigDecimal.valueOf(publicReviews.size()), 2, RoundingMode.HALF_UP);
         
         // Update provider profile
-        ProviderProfile profile = providerProfileRepository.findByUser_UserId(providerId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Provider profile not found for user ID: " + providerId));
+        ProviderProfile profile = providerProfileRepository.getOrCreate(userRepository.getReferenceById(providerId));
         
         profile.setAverageRating(average);
         profile.setTotalReviews(publicReviews.size());

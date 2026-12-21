@@ -54,6 +54,10 @@ public class Application {
     
     @Column(columnDefinition = "TEXT")
     private String availability;
+
+    /** When the provider can start */
+    @Column(name = "available_date")
+    private LocalDateTime availableDate;
     
     @Column(columnDefinition = "TEXT")
     private String message;
@@ -163,6 +167,14 @@ public class Application {
     
     public void setAvailability(String availability) {
         this.availability = availability;
+    }
+
+    public LocalDateTime getAvailableDate() {
+        return availableDate;
+    }
+
+    public void setAvailableDate(LocalDateTime availableDate) {
+        this.availableDate = availableDate;
     }
     
     public String getMessage() {

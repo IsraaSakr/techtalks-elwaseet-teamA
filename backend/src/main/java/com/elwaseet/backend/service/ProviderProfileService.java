@@ -51,6 +51,7 @@ public class ProviderProfileService {
     private final ProviderServiceRepository providerServiceRepository;
     private final PortfolioPhotoRepository portfolioPhotoRepository;
     private final UserRepository userRepository;
+    private final ServiceCategoryRepository categoryRepository;
     
     // REFACTORED: Use existing LocalFileStorageService instead of custom implementation
     private final FileStorageService fileStorageService;
@@ -81,8 +82,7 @@ public class ProviderProfileService {
         }
 
         // Retrieve existing profile or create new one
-        ProviderProfile profile = providerProfileRepository.findByUser_UserId(userId)
-                .orElseGet(() -> providerProfileRepository.save(new ProviderProfile(user)));
+        ProviderProfile profile = providerProfileRepository.getOrCreate(user);
 
         // Update only non-null fields from request
         if (request.getBio() != null) profile.setBio(request.getBio());
@@ -95,6 +95,13 @@ public class ProviderProfileService {
         }
         ProviderProfile savedProfile = providerProfileRepository.save(profile);
         return convertToResponseDTO(user, savedProfile);
+    }
+
+    /** The logged-in provider's own profile. */
+    @Transactional
+    public ProviderProfileResponseDTO getMyProfile(Long userId) {
+        ProviderProfile profile = getProviderProfileByUserId(userId);
+        return convertToResponseDTO(profile.getUser(), profile);
     }
 
     /**
@@ -111,10 +118,13 @@ public class ProviderProfileService {
         ProviderService service = new ProviderService(profile, request.getServiceName(), request.getPrice());
         service.setDescription(request.getDescription());
 
-        profile.getServices().add(service);
-        providerProfileRepository.save(profile);
+        // The category is what lets customers filter providers by service
+        if (request.getCategoryId() != null) {
+            service.getCategories().add(categoryRepository.findById(request.getCategoryId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Category not found")));
+        }
 
-        return new ServiceDTO(service);
+        return new ServiceDTO(providerServiceRepository.save(service));
     }
 
     /**
@@ -265,8 +275,7 @@ public class ProviderProfileService {
             throw new UnauthorizedException("User is not a provider");
         }
 
-        return providerProfileRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Provider profile not found for user id: " + userId));
+        return providerProfileRepository.getOrCreate(user);
     }
 
     /**
@@ -317,6 +326,7 @@ public class ProviderProfileService {
         if (category != null) {
             if (category != null) {
                 spec = spec.and((root, query, cb) -> {
+                    query.distinct(true); // a provider can have several services in one category
                     Join<ProviderProfile, ProviderService> servicesJoin = root.join("services");
                     Join<ProviderService, ServiceCategory> categoriesJoin = servicesJoin.join("categories");
                     return cb.equal(categoriesJoin.get("categoryId"), category);

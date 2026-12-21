@@ -326,6 +326,7 @@ CREATE TABLE applications (
     provider_id BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     quoted_price DECIMAL(10,2) NOT NULL,
     availability TEXT,
+    available_date TIMESTAMP,
     message TEXT,
     status application_status DEFAULT 'PENDING',
     applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

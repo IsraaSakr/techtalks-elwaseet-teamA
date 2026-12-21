@@ -39,6 +39,13 @@ public class ProviderProfileController {
      */
     private final ProviderProfileService providerProfileService;
 
+    /** Get my own provider profile */
+    @GetMapping("/profile")
+    @PreAuthorize("hasRole('HYBRID_PROVIDER')")
+    public ResponseEntity<ProviderProfileResponseDTO> getMyProfile(@AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(providerProfileService.getMyProfile(user.getUserId()));
+    }
+
     /**
      * Updates the provider's profile information.
      *

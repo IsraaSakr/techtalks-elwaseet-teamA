@@ -11,6 +11,7 @@ import com.elwaseet.backend.entity.User;
 import com.elwaseet.backend.exception.ConflictException;
 import com.elwaseet.backend.exception.ResourceNotFoundException;
 import com.elwaseet.backend.repository.AdminUserRepository;
+import com.elwaseet.backend.repository.ProviderProfileRepository;
 import com.elwaseet.backend.repository.AuthRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,6 +31,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final AdminUserRepository adminUserRepository;
+    private final ProviderProfileRepository providerProfileRepository;
 
     public void register(RegisterDTO registerDto) {
 
@@ -121,7 +123,11 @@ public class AuthService {
         // Record login time
         user.recordLogin();
         authRepo.save(user);
-        
+
+        if (user.isProvider()) {
+            providerProfileRepository.getOrCreate(user);
+        }
+
         String token = jwtUtil.generateToken(user);
         return new LoginResponse(token, user);
     }

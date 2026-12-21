@@ -128,6 +128,7 @@ public class ApplicationService {
         Application application = new Application(job, provider, request.getQuotedPrice());
         application.setMessage(request.getMessage());
         application.setAvailability(request.getAvailability());
+        application.setAvailableDate(request.getAvailableDate());
         application.setStatus(ApplicationStatus.PENDING);
         
         // Save application first to get ID

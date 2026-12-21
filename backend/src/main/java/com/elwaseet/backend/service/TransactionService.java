@@ -1,12 +1,14 @@
 package com.elwaseet.backend.service;
 
 import com.elwaseet.backend.entity.Job;
+import com.elwaseet.backend.entity.ProviderProfile;
 import com.elwaseet.backend.entity.Transaction;
 import com.elwaseet.backend.entity.Transaction.TransactionStatus;
 import com.elwaseet.backend.entity.User;
 import com.elwaseet.backend.policy.TransactionTransitionPolicy;
 import com.elwaseet.backend.repository.JobRepository;
 import com.elwaseet.backend.repository.TransactionRepository;
+import com.elwaseet.backend.repository.ProviderProfileRepository;
 import com.elwaseet.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.PageImpl;
@@ -26,16 +28,19 @@ public class TransactionService {
     private final TransactionRepository transactionRepository;
     private final JobRepository jobRepository;
     private final UserRepository userRepository;
+    private final ProviderProfileRepository providerProfileRepository;
     private final TransactionTransitionPolicy transitionPolicy;
 
     public TransactionService(
             TransactionRepository transactionRepository,
             JobRepository jobRepository,
             UserRepository userRepository,
+            ProviderProfileRepository providerProfileRepository,
             TransactionTransitionPolicy transitionPolicy) {
         this.transactionRepository = transactionRepository;
         this.jobRepository = jobRepository;
         this.userRepository = userRepository;
+        this.providerProfileRepository = providerProfileRepository;
         this.transitionPolicy = transitionPolicy;
     }
 
@@ -229,6 +234,12 @@ public class TransactionService {
         // Apply balance update
         provider.setSimulatedBalance(currentBalance.add(netAmount));
         userRepository.save(provider);
+
+        // Numbers shown on the provider's public profile
+        ProviderProfile profile = providerProfileRepository.getOrCreate(provider);
+        profile.setTotalJobsCompleted(profile.getTotalJobsCompleted() + 1);
+        profile.setTotalEarned(profile.getTotalEarned().add(netAmount));
+        providerProfileRepository.save(profile);
 
         // Update job status
         Job job = tx.getJob();
