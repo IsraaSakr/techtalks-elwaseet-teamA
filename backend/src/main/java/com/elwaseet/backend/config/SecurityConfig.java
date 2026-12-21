@@ -1,5 +1,6 @@
 package com.elwaseet.backend.config;
 
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -43,6 +44,8 @@ public class SecurityConfig {
                 .requestMatchers("/test/**").permitAll()           // Testing endpoints
                 .requestMatchers("/api/providers/**").permitAll() // Public provider profiles
                 .requestMatchers("/error").permitAll()
+                // <img> tags can't send a token. Other folders (e.g. dispute evidence) stay private
+                .requestMatchers(HttpMethod.GET, "/uploads/jobs/**", "/uploads/portfolio/**").permitAll()
                 .anyRequest().authenticated()  // Require auth for everything else
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class) // Add JWT filter

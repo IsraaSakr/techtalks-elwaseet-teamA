@@ -60,6 +60,11 @@ public class DisputeService {
         Transaction tx = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
 
+        // Only the customer of this transaction can dispute it
+        if (!tx.getCustomer().getUserId().equals(customer.getUserId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the customer of this job can open a dispute");
+        }
+
         // Rule 1: Only one dispute per transaction
         if (disputeRepository.existsByTransaction(tx)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Transaction already has a dispute");
