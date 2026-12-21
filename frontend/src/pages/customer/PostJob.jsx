@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
@@ -136,6 +137,7 @@ export const PostJob = () => {
         setApiError('');
 
         if (!validate()) {
+            toast.error('Please fix the fields marked in red');
             return;
         }
 
@@ -155,7 +157,9 @@ export const PostJob = () => {
             const job = await jobsAPI.create(jobData, photos.map(p => p.file));
             navigate(ROUTES.CUSTOMER_JOB_DETAILS(job.jobId));
         } catch (error) {
-            setApiError(errorText(error, 'Failed to post job. Please try again.'));
+            const message = errorText(error, 'Failed to post job. Please try again.');
+            setApiError(message);
+            toast.error(message);
         } finally {
             setLoading(false);
         }
