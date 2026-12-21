@@ -1,616 +1,177 @@
 # elwaseet (الوسيط)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Java](https://img.shields.io/badge/Java-17+-orange.svg)](https://www.oracle.com/java/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-brightgreen.svg)](https://spring.io/projects/spring-boot)
-[![React](https://img.shields.io/badge/React-18+-61DAFB.svg)](https://reactjs.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-336791.svg)](https://www.postgresql.org/)
+A local services marketplace for Lebanon. Customers post jobs, providers apply, and the payment is held in escrow until the work is confirmed.
 
-> A local services marketplace platform connecting customers with trusted service providers through secure escrow-based transactions.
+![Java](https://img.shields.io/badge/Java-17-orange.svg)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-brightgreen.svg)
+![React](https://img.shields.io/badge/React-19-61DAFB.svg)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-336791.svg)
 
-## 📋 Table of Contents
+## About
 
-- [About](#about)
-- [Key Features](#key-features)
-- [Tech Stack](#tech-stack)
-- [System Architecture](#system-architecture)
-- [Getting Started](#getting-started)
-- [Project Structure](#project-structure)
-- [Development Workflow](#development-workflow)
-- [API Documentation](#api-documentation)
-- [Team](#team)
-- [Contributing](#contributing)
-- [License](#license)
+**elwaseet** means "the intermediary" in Arabic. Hiring a plumber, tutor or cleaner in Lebanon mostly runs on word of mouth, with no protection if the work or the payment goes wrong. elwaseet sits between the two sides: it holds the money, keeps public reviews, and settles disputes.
 
----
+Payments are **simulated**. No real money or payment provider is involved.
 
-## 🎯 About
+## Features
 
-**elwaseet** (Arabic: الوسيط, meaning "the intermediary") is a full-stack web platform designed to bridge Lebanon's informal service economy with digital trust. The platform enables customers to post service requests and connect with local service providers (plumbers, electricians, tutors, cleaners, etc.) while protecting both parties through an escrow payment system.
+**Customers**
+- Post jobs with a category, budget, urgency and photos
+- Compare applications and accept one, which puts the agreed price in escrow
+- Confirm the work and release the payment, then review the provider
+- Report a problem with photos if something went wrong
+- Browse providers by category, location and rating
 
-### The Problem We're Solving
+**Providers** (they can also post jobs themselves)
+- Browse and filter jobs, then apply with a price and a start date
+- Mark work as started and completed, and follow each payment
+- Build a public page with services, prices, working hours and photos
 
-- **Lack of Trust**: In Lebanon's informal service economy, customers and providers struggle with trust issues
-- **Payment Disputes**: No standardized way to handle payment conflicts
-- **Discovery**: Difficult for customers to find reliable service providers
-- **Accountability**: No rating system to hold both parties accountable
+**Admins**
+- See platform numbers: users, jobs, disputes and earnings
+- Verify providers, ban and unban users
+- Resolve disputes: pay the provider, refund the customer, or split the money
 
-### Our Solution
+## How escrow works
 
-elwaseet acts as a trusted intermediary by:
-1. Holding payments in escrow until service completion
-2. Providing a transparent rating and review system
-3. Offering structured dispute resolution
-4. Creating a searchable marketplace of verified providers
-
----
-
-## ✨ Key Features
-
-### For Customers
-- 🔍 **Browse & Search** - Find service providers by category, rating, location, and price
-- 📝 **Post Job Requests** - Describe your needs and receive competitive quotes
-- 💰 **Escrow Protection** - Payment held safely until you confirm satisfactory completion
-- ⭐ **Rate & Review** - Share your experience to help future customers
-- 🛡️ **Dispute Resolution** - Admin-mediated conflict resolution with evidence submission
-
-### For Service Providers
-- 📢 **Job Notifications** - Get alerted when jobs match your skills and location
-- 💼 **Professional Profile** - Showcase services, portfolio, rates, and availability
-- 📅 **Availability Management** - Set your schedule and service areas
-- 💵 **Guaranteed Payment** - Escrow ensures you get paid for completed work
-- 🌟 **Build Reputation** - Earn ratings and verified badges to attract more customers
-
-### For Administrators
-- ⚖️ **Dispute Resolution Dashboard** - Review evidence and make fair decisions
-- 👥 **User Moderation** - Verify providers and handle reported users
-- 📊 **Platform Analytics** - Monitor jobs, disputes, and system health
-- 🔒 **Security Controls** - Ban fraudulent accounts and suspicious activity
-
----
-
-## 🛠️ Tech Stack
-
-### Frontend
-- **Framework**: React 18+
-- **Styling**: Tailwind CSS
-- **State Management**: React Context API / Redux (TBD)
-- **HTTP Client**: Axios
-- **Routing**: React Router v6
-- **Form Handling**: React Hook Form
-- **Notifications**: React Toastify
-
-### Backend
-- **Framework**: Spring Boot 3.x
-- **Language**: Java 17+
-- **Security**: Spring Security + JWT Authentication
-- **Database**: PostgreSQL 15+
-- **ORM**: Spring Data JPA (Hibernate)
-- **API Documentation**: Swagger/OpenAPI
-- **Validation**: Hibernate Validator
-- **Email**: SendGrid API (100 emails/day free tier)
-
-### DevOps & Tools
-- **Version Control**: Git & GitHub
-- **Project Management**: Jira (Scrum)
-- **Code Quality**: SonarLint
-- **API Testing**: Postman
-- **Database Client**: pgAdmin / DBeaver
-- **CI/CD**: GitHub Actions (planned)
-
----
-
-## 🏗️ System Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        CLIENT LAYER                         │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐       │
-│  │   Customer   │  │   Provider   │  │    Admin     │       │
-│  │   Dashboard  │  │   Dashboard  │  │   Dashboard  │       │
-│  └──────────────┘  └──────────────┘  └──────────────┘       │
-│                    React Application                        │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                    HTTPS / REST API
-                              │
-┌─────────────────────────────────────────────────────────────┐
-│                      APPLICATION LAYER                      │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │              Spring Boot REST API                    │   │
-│  │  ┌────────────┐  ┌────────────┐  ┌────────────┐      │   │
-│  │  │    Auth    │  │    Jobs    │  │   Escrow   │      │   │
-│  │  │ Controller │  │ Controller │  │ Controller │      │   │
-│  │  └────────────┘  └────────────┘  └────────────┘      │   │
-│  │  ┌────────────┐  ┌────────────┐  ┌────────────┐      │   │
-│  │  │   Users    │  │  Disputes  │  │  Reviews   │      │   │
-│  │  │ Controller │  │ Controller │  │ Controller │      │   │
-│  │  └────────────┘  └────────────┘  └────────────┘      │   │
-│  └──────────────────────────────────────────────────────┘   │
-│                              │                              │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │                Service Layer (Business Logic)        │   │
-│  │  - Escrow Management  - Job Matching  - Notifications│   │
-│  │  - Dispute Resolution - Rating System - Verification │   │
-│  └──────────────────────────────────────────────────────┘   │
-│                              │                              │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │          Repository Layer (Data Access - JPA)        │   │
-│  └──────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────┘
-                              │
-┌─────────────────────────────────────────────────────────────┐
-│                       DATA LAYER                            │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │                PostgreSQL Database                   │   │
-│  │  Tables: users, jobs, escrow_transactions, reviews,  │   │
-│  │          disputes, notifications, categories         │   │
-│  └──────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+stateDiagram-v2
+    [*] --> COMMITTED: customer accepts an application
+    COMMITTED --> IN_PROGRESS: provider starts
+    IN_PROGRESS --> COMPLETED: provider finishes
+    COMPLETED --> CONFIRMED: customer confirms
+    CONFIRMED --> PAID: payment released, minus a 10% platform fee
+    COMPLETED --> DISPUTED: customer reports a problem
+    DISPUTED --> RESOLVED: admin decides
 ```
 
-### Core Data Flow: Escrow Payment
+## Tech stack
 
-```
-Customer                Platform                 Provider
-   │                       │                         │
-   │  1. Book Service      │                         │
-   ├──────────────────────>│                         │
-   │                       │  2. Notify Provider     │
-   │                       ├────────────────────────>│
-   │                       │                         │
-   │  3. Pay to Escrow     │                         │
-   ├──────────────────────>│                         │
-   │     ($100 HELD)       │  4. Payment Secured     │
-   │                       ├────────────────────────>│
-   │                       │                         │
-   │                       │  5. Complete Job        │
-   │                       │<────────────────────────┤
-   │                       │                         │
-   │  6. Confirm Work      │                         │
-   ├──────────────────────>│                         │
-   │                       │  7. Release Payment     │
-   │                       ├────────────────────────>│
-   │                       │     ($100 RELEASED)     │
-   │  8. Rate Provider     │                         │
-   ├──────────────────────>│  9. Rate Customer       │
-   │                       │<────────────────────────┤
-```
+| Part | Technologies |
+|---|---|
+| Backend | Java 17, Spring Boot 3.2, Spring Security with JWT, Spring Data JPA (Hibernate), Maven |
+| Frontend | React 19, Vite 7, React Router 7, Tailwind CSS 3, Radix UI, Axios |
+| Database | PostgreSQL |
+| Email | Resend |
+| API testing | Postman |
 
----
+## Getting started
 
-## 🚀 Getting Started
+You need **JDK 17 or newer**, **Node.js 20.19 or newer**, and **PostgreSQL**.
 
-### Prerequisites
+### 1. Database
 
-- **Java JDK**: 17 or higher
-- **Node.js**: 18+ and npm (You MUST install Node.js to work with React. No way around it for frontend development.)
-- **PostgreSQL**: 15+
-- **Git**: Latest version
-- **IDE**: IntelliJ IDEA / VS Code / Antigravity
-
-### Backend Setup
-
-```bash
-# Navigate to backend directory
-cd backend
-
-# Install dependencies (Maven will auto-download)
-./mvnw clean install
-
-# Configure database (edit application.properties)
-# Set your PostgreSQL credentials
-
-# Run database migrations (if using Flyway/Liquibase)
-./mvnw flyway:migrate
-
-# Start Spring Boot application
-./mvnw spring-boot:run
-
-# Backend runs on http://localhost:8080
-```
-
-**application.properties example:**
-```properties
-# Minimal working config
-spring.datasource.url=jdbc:postgresql://localhost:5432/elwaseet_db
-spring.datasource.username=postgres
-spring.datasource.password=postgres
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-
-jwt.secret=elwaseet_jwt_secret_key_change_in_production
-jwt.expiration=86400000
-
-# Skip SendGrid for MVP
-```
-
-### Frontend Setup
-
-```bash
-# Navigate to frontend directory
-cd frontend
-
-# Install dependencies
-npm install
-
-# Create .env file
-cp .env.example .env
-
-# Edit .env with your backend URL
-REACT_APP_API_URL=http://localhost:8080/api
-
-# Start development server
-npm start
-
-# Frontend runs on http://localhost:3000
-```
-
-### Database Setup
+Create an empty database. The backend creates the tables when it first starts.
 
 ```sql
--- Create database
 CREATE DATABASE elwaseet_db;
-
--- Connect to database
-\c elwaseet_db
-
--- Tables will be auto-created by Hibernate on first run
--- OR run migration scripts from /backend/src/main/resources/db/migration
 ```
 
-### Verify Installation
+### 2. Backend
 
-1. Backend health check: `http://localhost:8080/actuator/health`
-2. API documentation: `http://localhost:8080/swagger-ui.html`
-3. Frontend: `http://localhost:3000`
-
----
-
-## 📁 Project Structure
-
-```
-elwaseet/
-├── backend/                          # Spring Boot application
-│   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/com/elwaseet/
-│   │   │   │   ├── config/          # Security, CORS, etc.
-│   │   │   │   ├── controller/      # REST API endpoints
-│   │   │   │   ├── dto/             # Data Transfer Objects
-│   │   │   │   ├── entity/          # JPA entities (models)
-│   │   │   │   ├── repository/      # Data access layer
-│   │   │   │   ├── service/         # Business logic
-│   │   │   │   ├── security/        # JWT, auth logic
-│   │   │   │   ├── exception/       # Custom exceptions
-│   │   │   │   └── util/            # Helper classes
-│   │   │   └── resources/
-│   │   │       ├── application.properties
-│   │   │       └── db/migration/    # SQL scripts
-│   │   └── test/                    # Unit & integration tests
-│   ├── pom.xml                      # Maven dependencies
-│   └── README.md
-│
-├── frontend/                         # React application
-│   ├── public/
-│   ├── src/
-│   │   ├── components/              # Reusable UI components
-│   │   │   ├── common/              # Buttons, inputs, cards
-│   │   │   ├── customer/            # Customer-specific components
-│   │   │   ├── provider/            # Provider-specific components
-│   │   │   └── admin/               # Admin dashboard components
-│   │   ├── pages/                   # Route pages
-│   │   │   ├── Home.jsx
-│   │   │   ├── Login.jsx
-│   │   │   ├── Register.jsx
-│   │   │   ├── CustomerDashboard.jsx
-│   │   │   ├── ProviderDashboard.jsx
-│   │   │   └── AdminDashboard.jsx
-│   │   ├── services/                # API calls
-│   │   │   ├── authService.js
-│   │   │   ├── jobService.js
-│   │   │   ├── escrowService.js
-│   │   │   └── reviewService.js
-│   │   ├── context/                 # React Context
-│   │   │   └── AuthContext.jsx
-│   │   ├── hooks/                   # Custom React hooks
-│   │   ├── utils/                   # Helper functions
-│   │   ├── App.jsx
-│   │   └── index.jsx
-│   ├── package.json
-│   ├── tailwind.config.js
-│   └── README.md
-│
-├── docs/                            # Project documentation
-│   ├── api/                         # API documentation
-│   ├── architecture/                # System design docs
-│   ├── user-stories/                # User scenarios
-│   └── sprint-planning/             # Jira sprint docs
-│
-├── .gitignore
-├── README.md                        # This file
-└── LICENSE
+```bash
+cd backend
+cp src/main/resources/application-example.properties src/main/resources/application.properties
 ```
 
----
+Open `application.properties` and fill in your database password, a long random `jwt.secret` (at least 32 characters) and your Resend API key. Git ignores this file, so your secrets stay on your computer.
 
-## 🔄 Development Workflow
-
-We follow **Git Flow** with **Scrum methodology** managed in Jira.
-
-### Branch Naming Convention
-
-```
-main                           # Production-ready code
-├── develop                    # Integration branch
-    ├── feature/login-page     # New features
-    ├── feature/escrow-system
-    ├── bugfix/header-padding  # Bug fixes
-    └── hotfix/security-patch  # Critical fixes
-```
-# Branch Naming Guide
-
-New feature? → feature/what-you-build
-Bug fix? → bugfix/what-you-fixed
-Emergency? → hotfix/critical-issue
-
-Always branch from: develop
-Always merge to: develop (then later to main)
-Never work directly on: main or develop
-
-
-### Git Workflow
-
-1. **Create Feature Branch**
-   ```bash
-   git checkout develop
-   git pull origin develop
-   git checkout -b feature/your-feature-name
-   ```
-
-2. **Make Commits**
-   ```bash
-   git add .
-   git commit -m "Add login form UI"
-   ```
-   
-   **Commit Message Format:**
-   ```
-   <type>: <description>
-   
-   Types: feat, fix, docs, style, refactor, test, chore
-   
-   Examples:
-   - feat: Add escrow payment endpoint
-   - fix: Fix API request validation
-   - docs: Update API documentation
-   ```
-
-3. **Push to GitHub**
-   ```bash
-   git push origin feature/your-feature-name
-   ```
-
-4. **Open Pull Request (PR)**
-   - Target branch: `develop`
-   - Add description of changes
-   - Add screenshots (if UI changes)
-   - Link to Jira ticket: `Closes ELWA-123`
-   - Request review from at least 1 team member
-
-5. **Code Review**
-   - Reviewer checks:
-     - Code quality & naming conventions
-     - Architecture adherence
-     - No bugs introduced
-     - Tests passing
-     - Performance & security
-
-6. **Merge Approval**
-   - Use **Squash & Merge** to keep clean history
-   - Delete feature branch after merge
-
-### Daily Standup (10 minutes)
-
-Every day, each team member answers:
-1. ✅ **What did I do yesterday?**
-2. 🎯 **What will I do today?**
-3. 🚧 **Any blockers?**
-
-**Format**: Update in Jira + quick team sync
-
-### Sprint Cycle (1 week maximum)
-
-```
-Sprint Planning → Daily Standups → Development → Sprint Review → Retrospective
-     ↓                                                                ↑
-     └────────────────────────────────────────────────────────────────┘
+```bash
+./mvnw spring-boot:run
 ```
 
-1. **Sprint Planning** - Select tasks from backlog
-2. **Daily Work** - Code, commit, push, review
-3. **Sprint Review** - Demo completed features
-4. **Retrospective** - What went well/wrong, improve
+It runs on `http://localhost:8080`. If it can't find Java, set the `JAVA_HOME` environment variable to your JDK folder.
 
----
+### 3. Frontend
 
-## 📚 API Documentation
-
-### Base URL
-```
-http://localhost:8080/api
+```bash
+cd frontend
+npm install
+npm run dev
 ```
 
-### Authentication Endpoints (DRAFT - Subject to Change)
+Open `http://localhost:5173`. The backend only accepts requests from that address. If your backend runs somewhere else, copy `.env.example` to `.env` and change it there.
 
-| Method | Endpoint         | Description       | Auth Required  |
-|--------|------------------|-------------------|----------------|
-| POST   | `/auth/register` | Register new user | ❌            |
-| POST   | `/auth/login`    | Login user        | ❌            |
-| POST   | `/auth/logout`   | Logout user       | ✅            |
-| GET    | `/auth/me`       | Get current user  | ✅            |
+### 4. Create an account
 
-### Job Endpoints
+Register, then enter the 6-digit code. During development the backend also prints the code in its console, so you don't need a working email address.
 
-| Method | Endpoint                    | Description          | Auth Required |
-|--------|-----------------------------|----------------------|---------------|
-| GET    | `/jobs`                     | Get all jobs         | ✅           |
-| GET    | `/jobs/{id}`                | Get job by ID        | ✅           |
-| POST   | `/jobs`                     | Create new job       | ✅ Customer  |
-| PUT    | `/jobs/{id}`                | Update job           | ✅ Customer  |
-| DELETE | `/jobs/{id}`                | Delete job           | ✅ Customer  |
-| GET    | `/jobs/category/{category}` | Get jobs by category | ✅           |
-| POST   | `/jobs/{id}/apply`          | Apply to job         | ✅ Provider  |
+### 5. Create an admin (optional)
 
-### Escrow Endpoints
+There is no sign-up for admins. Run this in your database with your own email and password, then sign in at `http://localhost:5173/admin/login`:
 
-| Method | Endpoint          | Description       | Auth Required |
-|--------|-------------------|-------------------|---------------|
-| POST   | `/escrow/deposit` | Deposit to escrow | ✅ Customer  |
-| POST   | `/escrow/release` | Release payment   | ✅ Customer  |
-| POST   | `/escrow/refund`  | Refund payment    | ✅ Admin     |
-| GET    | `/escrow/balance` | Get user balance  | ✅           |
+```sql
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
-### User Endpoints
-
-| Method | Endpoint           | Description          | Auth Required|
-|--------|--------------------|----------------------|--------------|
-| GET    | `/users/{id}`      | Get user profile     | ✅          |
-| PUT    | `/users/{id}`      | Update profile       | ✅          |
-| GET    | `/users/providers` | Get all providers    | ✅          |
-| POST   | `/users/verify`    | Request verification | ✅ Provider |
-
-### Review Endpoints
-
-| Method | Endpoint                 | Description          | Auth Required |
-|--------|--------------------------|----------------------|---------------|
-| POST   | `/reviews`               | Create review        | ✅           |
-| GET    | `/reviews/provider/{id}` | Get provider reviews | ✅           |
-| GET    | `/reviews/customer/{id}` | Get customer reviews | ✅           |
-
-### Dispute Endpoints
-
-| Method | Endpoint                 | Description      | Auth Required |
-|--------|--------------------------|------------------|---------------|
-| POST   | `/disputes`              | Open dispute     | ✅           |
-| GET    | `/disputes`              | Get all disputes | ✅ Admin     |
-| PUT    | `/disputes/{id}/resolve` | Resolve dispute  | ✅ Admin     |
-
-**Full API documentation available at:** `http://localhost:8080/swagger-ui.html`
-
----
-
-## 👥 Team
-
-| Name          | Role                         | GitHub              |
-|---------------|------------------------------|---------------------|
-| Israa Sakr    | Team Leader & Full-Stack Dev | [@IsraaSakr]        |
-| Nour Haffar   | Frontend Developer           | [@Nourhaffar]       |
-| Mazen Naji    | Backend Developer            | [@Mazennaji]        |
-| Jonathan      | Backend Developer            | [@JohnBZ24]         |
-| Rubby         | Backend Developer            | [@Mariam-El-Jarkas] |
-| Nizar         | Backend Developer            | [@Anynomous-A]      |
-| Samah Chehade | Backend Developer            | [@Samah-Chehade]    |
-
-**Note:** Specific role assignments (Backend, Frontend, Full-Stack) will be decided collaboratively during our first sprint planning meeting based on individual preferences and skills.
-
-### Communication Channels
-- **Project Management**: Jira
-- **Code Reviews**: GitHub Pull Requests
-- **Documentation**: This repo + Confluence (optional)
-- **All task-related communication**: Jira comments (not WhatsApp)
-
----
-
-## 🤝 Contributing
-
-### For Team Members
-
-1. **Never commit directly to `main` or `develop`**
-2. **Always create a feature branch**
-3. **Update Jira ticket status** when you start/complete work
-4. **Write meaningful commit messages**
-5. **Request code review before merging**
-6. **Update documentation** if you change APIs
-7. **Write tests** for new features (when possible)
-
-### Code Style Guidelines
-
-**Java (Backend):**
-- Follow Google Java Style Guide
-- Use meaningful variable names: `customerBalance` not `cb`
-- Keep methods under 50 lines
-- Add JavaDoc for public methods
-- Use `@Service`, `@Repository`, `@Controller` annotations properly
-
-**JavaScript/React (Frontend):**
-- Use functional components with hooks
-- Component names: PascalCase (`JobCard.jsx`)
-- Functions: camelCase (`handleSubmit`)
-- Use meaningful props: `isLoading` not `loading`
-- Keep components under 200 lines
-- Extract reusable logic into custom hooks
-
-### Pull Request Template
-
-```markdown
-## Description
-Brief description of changes
-
-## Type of Change
-- [ ] New feature
-- [ ] Bug fix
-- [ ] Documentation update
-- [ ] Refactoring
-
-## Jira Ticket
-Closes ELWA-XXX
-
-## Testing
-- [ ] Tested locally
-- [ ] No console errors
-- [ ] API endpoints work
-- [ ] UI looks correct
-
-## Screenshots (if applicable)
-[Add screenshots]
-
-## Checklist
-- [ ] Code follows style guidelines
-- [ ] Self-review completed
-- [ ] Comments added for complex logic
-- [ ] No hardcoded credentials
+INSERT INTO admin_users (email, password_hash, name, is_active, created_at)
+VALUES ('you@example.com', crypt('YourPassword', gen_salt('bf', 10)), 'Your Name', true, now());
 ```
 
----
+## Project structure
 
-## 📝 License
+```
+backend/src/main/java/com/elwaseet/backend/
+├── config/          Security, JWT, CORS, starting categories
+├── controller/      REST endpoints
+├── dto/             What the API receives and returns
+├── entity/          Database tables
+├── exception/       Custom errors
+├── policy/          Allowed escrow steps
+├── postman/         Postman collections for the API
+├── repository/      Database queries
+├── service/         Business rules
+└── specification/   Job search filters
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+frontend/src/
+├── components/      ui/ (buttons, inputs...), shared/ and layout/
+├── context/         Who is logged in
+├── hooks/           Reusable React logic
+├── layouts/         Page frames
+├── lib/             api.js (every backend call), constants.js, utils.js
+└── pages/           public/, customer/, provider/, admin/ and shared/
+```
 
----
+## API
 
-## 🎓 Acknowledgments
+| Path | What it covers |
+|---|---|
+| `/auth` | Register, email code, login, admin login, change password |
+| `/api/jobs` | Post, browse, update and cancel jobs, manage photos |
+| `/api/jobs/{id}/apply`, `/api/applications` | Apply, accept, withdraw |
+| `/api/transactions` | Escrow steps and history |
+| `/api/reviews` | Write, edit and read reviews |
+| `/api/disputes` | Open and appeal disputes |
+| `/api/providers` | Browse providers and their public pages |
+| `/api/users/me` | Own details, provider page, services, portfolio |
+| `/api/categories` | Service categories |
+| `/api/admin` | Statistics, users and disputes |
 
-- Built as part of an internship project
-- Inspired by platforms like TaskRabbit, ServiceMarket, Airtasker, Urban Company
-- Special thanks to our mentors and advisors
+- Except for login, registration, categories and provider pages, requests need an `Authorization: Bearer <token>` header.
+- [`frontend/src/lib/api.js`](frontend/src/lib/api.js) lists the calls the app uses, with the data each one expects.
+- The [Postman collections](backend/src/main/java/com/elwaseet/backend/postman) have example requests.
 
----
+## Known limitations
 
-## 📞 Contact
+- No in-app notifications yet. Updates go out by email only.
+- If a customer never confirms finished work, the payment stays in escrow. Automatic confirmation is written but not switched on.
+- Users can appeal a dispute through the API, but there is no page for it, and admins can't answer an appeal yet.
+- The "provider must fix the work" dispute decision exists in the API, but not in the admin page, because the payment can't be released afterwards.
+- Not deployed yet, and there are no automated tests beyond a basic startup check.
 
-For questions or support, please contact the team leader:
-- **Email**: israasakr.1204@gmail.com
-- **Jira**: (https://israasakr.atlassian.net/jira/software/projects/EL/boards/1/backlog?jql=&atlOrigin=eyJpIjoiYjkzNjczOGY3MGQ2NGUyZDkxMjk0MzU3NWRiMjQ3ZGIiLCJwIjoiaiJ9)
+## Team
 
----
+Started as a team internship project at TechTalk.
 
-**⭐ If you're a team member, make sure to:**
-1. Clone this repository
-2. Set up your local environment
-3. Update your Jira tasks daily
-4. Follow the Git workflow
-5. Ask questions in Jira comments
+| Name | Role | GitHub |
+|---|---|---|
+| Israa Sakr | Team lead and full-stack | [@IsraaSakr](https://github.com/IsraaSakr) |
+| Nour Haffar | Frontend | [@Nourhaffar](https://github.com/Nourhaffar) |
+| Mariam El-Jarkas | Backend | [@Mariam-El-Jarkas](https://github.com/Mariam-El-Jarkas) |
+| Mazen Naji | Backend | [@Mazennaji](https://github.com/Mazennaji) |
+| Nizar | Backend | [@Anynomous-A](https://github.com/Anynomous-A) |
+| Jonathan | Backend | [@JohnBZ24](https://github.com/JohnBZ24) |
+| Samah Chehade | Backend | [@Samah-Chehade](https://github.com/Samah-Chehade) |
 
-Let's build something great! 🚀
+## License
+
+MIT
