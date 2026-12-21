@@ -55,26 +55,22 @@ export const DISPUTE_REASONS = [
     { value: 'WORK_POOR_QUALITY', label: 'Poor quality of work' },
     { value: 'PROVIDER_NO_SHOW', label: 'Provider did not show up' },
     { value: 'PROVIDER_LATE', label: 'Provider was late' },
+    { value: 'CUSTOMER_CHANGED_REQUIREMENTS', label: 'Requirements changed' },
     { value: 'PAYMENT_DISPUTE', label: 'Payment issue' },
     { value: 'DAMAGED_PROPERTY', label: 'Damaged property' },
     { value: 'SAFETY_ISSUE', label: 'Safety issue' },
     { value: 'OTHER', label: 'Other' },
 ];
 
+export const disputeReasonLabel = (value) =>
+    DISPUTE_REASONS.find((r) => r.value === value)?.label || value;
+
 // Dispute Statuses
 export const DISPUTE_STATUS = {
-    PENDING: 'PENDING',
+    OPEN: 'OPEN',
     UNDER_REVIEW: 'UNDER_REVIEW',
     RESOLVED: 'RESOLVED',
-    CLOSED: 'CLOSED',
-};
-
-// Dispute Decisions
-export const DISPUTE_DECISION = {
-    RELEASE: 'RELEASE',
-    REFUND: 'REFUND',
-    SPLIT: 'SPLIT',
-    FIX: 'FIX',
+    APPEALED: 'APPEALED',
 };
 
 // Notification Types
@@ -87,21 +83,6 @@ export const NOTIFICATION_TYPE = {
     JOB_COMPLETED: 'JOB_COMPLETED',
     APPLICATION_RECEIVED: 'APPLICATION_RECEIVED',
 };
-
-// Service Categories
-export const SERVICE_CATEGORIES = [
-    'Plumbing',
-    'Electrical',
-    'Cleaning',
-    'Tutoring',
-    'Carpentry',
-    'Painting',
-    'Landscaping',
-    'Moving',
-    'Handyman',
-    'HVAC',
-    'Other',
-];
 
 // Validation Rules
 export const VALIDATION = {
@@ -122,45 +103,6 @@ export const VALIDATION = {
 export const PAGINATION = {
     DEFAULT_PAGE: 1,
     DEFAULT_LIMIT: 10,
-};
-
-// API Endpoints
-export const API_ENDPOINTS = {
-    // Auth
-    REGISTER: '/auth/register',
-    LOGIN: '/auth/login',
-    VERIFY_OTP: '/auth/verify-otp',
-    LOGOUT: '/auth/logout',
-
-    // Jobs
-    JOBS: '/jobs',
-    MY_JOBS: '/jobs/my-jobs',
-    JOB_DETAIL: (id) => `/jobs/${id}`,
-    JOB_APPLICATIONS: (id) => `/jobs/${id}/applications`,
-    ACCEPT_APPLICATION: (jobId, providerId) => `/jobs/${jobId}/accept/${providerId}`,
-    START_JOB: (id) => `/jobs/${id}/start`,
-    COMPLETE_JOB: (id) => `/jobs/${id}/complete`,
-    CONFIRM_JOB: (id) => `/jobs/${id}/confirm`,
-    DISPUTE_JOB: (id) => `/jobs/${id}/dispute`,
-    APPLY_TO_JOB: (id) => `/jobs/${id}/apply`, 
-
-    // Providers
-    PROVIDERS: '/providers',
-    PROVIDER_DETAIL: (id) => `/providers/${id}`,
-
-    // User Profile
-    MY_PROFILE: '/users/me/profile',
-
-    // Notifications
-    NOTIFICATIONS: '/notifications',
-    MARK_NOTIFICATION_READ: (id) => `/notifications/${id}/read`,
-
-    // Admin
-    ADMIN_DISPUTES: '/admin/disputes',
-    RESOLVE_DISPUTE: (id) => `/admin/disputes/${id}/resolve`,
-
-    // Transactions
-    TRANSACTIONS: '/transactions',
 };
 
 // Status Badge Colors
@@ -205,14 +147,13 @@ export const ROUTES = {
     EDIT_PROFILE: '/provider/profile/edit',
 
     // Admin
+    ADMIN_LOGIN: '/admin/login',
     ADMIN_DASHBOARD: '/admin/dashboard',
     ADMIN_USERS: '/admin/users',
     ADMIN_JOBS: '/admin/jobs',
     ADMIN_JOB_DETAILS: (id) => `/admin/jobs/${id}`,
-    ADMIN_REVENUE: '/admin/revenue',
     ADMIN_DISPUTES: '/admin/disputes',
     ADMIN_DISPUTE_DETAILS: (id) => `/admin/disputes/${id}`,
-    ADMIN_USER_DETAILS: (id) => `/admin/users/${id}`,
 
     // Shared
     BROWSE_JOBS: '/browse-jobs',
@@ -222,4 +163,11 @@ export const ROUTES = {
     TRANSACTIONS: '/transactions',
     SETTINGS: '/settings',
     
+};
+
+// Where each kind of user lands after signing in
+export const getDashboard = (user) => {
+    if (user.accountType === USER_ROLES.ADMIN) return ROUTES.ADMIN_DASHBOARD;
+    if (user.accountType === USER_ROLES.HYBRID) return ROUTES.PROVIDER_DASHBOARD;
+    return ROUTES.CUSTOMER_DASHBOARD;
 };

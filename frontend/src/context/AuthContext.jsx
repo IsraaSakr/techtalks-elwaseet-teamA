@@ -51,6 +51,20 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    const adminLogin = async (email, password) => {
+        try {
+            const { token } = await authAPI.adminLogin({ email, password });
+            // The backend sends no user object for admins, so build a small one
+            const admin = { name: 'Admin', email, accountType: USER_ROLES.ADMIN };
+            storage.set('authToken', token);
+            updateUser(admin);
+            setIsAuthenticated(true);
+            return { success: true, user: admin };
+        } catch (error) {
+            return { success: false, error: errorText(error, 'Login failed') };
+        }
+    };
+
     const register = async (userData) => {
         try {
             const response = await authAPI.register(userData);
@@ -107,6 +121,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         isAuthenticated,
         login,
+        adminLogin,
         register,
         verifyOTP,
         resendOTP,

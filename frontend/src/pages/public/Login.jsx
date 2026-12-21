@@ -1,18 +1,17 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Loader2, Eye, EyeOff, Shield, CheckCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { ROUTES } from '../../lib/constants';
+import { ROUTES, getDashboard } from '../../lib/constants';
 import Antigravity from '../../components/ui/Antigravity';
 import toast from 'react-hot-toast';
 
 export const Login = () => {
-    const navigate = useNavigate();
-    const { login, isAuthenticated } = useAuth();
+    const { login, isAuthenticated, user } = useAuth();
 
     const [formData, setFormData] = useState({
         email: '',
@@ -25,7 +24,7 @@ export const Login = () => {
 
     // Redirect if already authenticated
     if (isAuthenticated) {
-        navigate(ROUTES.CUSTOMER_DASHBOARD);
+        return <Navigate to={getDashboard(user)} replace />;
     }
 
     const handleChange = (e) => {
@@ -70,14 +69,6 @@ export const Login = () => {
                     icon: '👋',
                     duration: 2000,
                 });
-                const user = result.user;
-                if (user.accountType === 'ADMIN') {
-                    navigate(ROUTES.ADMIN_DASHBOARD);
-                } else if (user.accountType === 'HYBRID_PROVIDER') {
-                    navigate(ROUTES.PROVIDER_DASHBOARD);
-                } else {
-                    navigate(ROUTES.CUSTOMER_DASHBOARD);
-                }
             } else {
                 toast.error(result.error || 'Login failed. Please check your credentials.');
             }

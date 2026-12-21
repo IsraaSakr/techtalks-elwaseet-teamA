@@ -243,6 +243,12 @@ export const adminAPI = {
     resolveDispute: (id, data) => api.post(`/api/admin/disputes/${id}/resolve`, data),
 };
 
+// ---------------------------------------------------------------- Files
+export const filesAPI = {
+    /** Downloads a private file, e.g. 'uploads/disputes/x.jpg', as a Blob */
+    get: (path) => api.get(`/${path}`, { responseType: 'blob' }),
+};
+
 // ---------------------------------------------------------------- Notifications
 // TODO: the backend has no notification endpoints yet. These return nothing so
 // that pages don't crash. Replace them once a NotificationController exists.

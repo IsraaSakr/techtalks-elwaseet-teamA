@@ -40,6 +40,8 @@ export const useNavigation = () => {
     const adminNavItems = [
         { icon: LayoutDashboard, label: 'Dashboard', path: ROUTES.ADMIN_DASHBOARD },
         { icon: AlertCircle, label: 'Disputes', path: ROUTES.ADMIN_DISPUTES },
+        { icon: Users, label: 'Users', path: ROUTES.ADMIN_USERS },
+        { icon: Briefcase, label: 'Jobs', path: ROUTES.ADMIN_JOBS },
     ];
 
     let navItems = [];

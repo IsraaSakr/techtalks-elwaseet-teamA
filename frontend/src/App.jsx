@@ -32,7 +32,7 @@ import { DisputesList } from './pages/admin/DisputesList';
 import { DisputeDetails } from './pages/admin/DisputeDetails';
 import { UsersList } from './pages/admin/UsersList';
 import { AdminJobsList } from './pages/admin/AdminJobsList';
-import { RevenueList } from './pages/admin/RevenueList';
+import { AdminLogin } from './pages/admin/AdminLogin';
 
 // Shared Pages
 import { Profile } from './pages/shared/Profile';
@@ -56,6 +56,7 @@ function App() {
             <Route path={ROUTES.REGISTER} element={<Register />} />
             <Route path={ROUTES.LOGIN} element={<Login />} />
             <Route path={ROUTES.VERIFY_EMAIL} element={<VerifyEmail />} />
+            <Route path={ROUTES.ADMIN_LOGIN} element={<AdminLogin />} />
           </Route>
 
           {/* Customer Routes */}
@@ -103,16 +104,14 @@ function App() {
             <Route path={ROUTES.ADMIN_USERS} element={<UsersList />} />
             <Route path={ROUTES.ADMIN_JOBS} element={<AdminJobsList />} />
             <Route path={ROUTES.ADMIN_JOB_DETAILS(':id')} element={<JobDetails />} />
-            <Route path={ROUTES.ADMIN_REVENUE} element={<RevenueList />} />
             <Route path={ROUTES.ADMIN_DISPUTES} element={<DisputesList />} />
             <Route path={ROUTES.ADMIN_DISPUTE_DETAILS(':id')} element={<DisputeDetails />} />
-            <Route path={ROUTES.ADMIN_USER_DETAILS(':id')} element={<ProviderProfile />} />
           </Route>
 
           {/* Shared Routes */}
           <Route
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={[USER_ROLES.CUSTOMER, USER_ROLES.HYBRID]}>
                 <DashboardLayout />
               </ProtectedRoute>
             }

@@ -85,22 +85,26 @@ export const Navbar = () => {
                                         onClick={() => setShowUserMenu(false)}
                                     />
                                     <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-20">
-                                        <Link
-                                            to={ROUTES.PROFILE}
-                                            className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                                            onClick={() => setShowUserMenu(false)}
-                                        >
-                                            <User className="w-4 h-4" />
-                                            My Profile
-                                        </Link>
-                                        <Link
-                                            to={ROUTES.SETTINGS}
-                                            className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                                            onClick={() => setShowUserMenu(false)}
-                                        >
-                                            <Settings className="w-4 h-4" />
-                                            Settings
-                                        </Link>
+                                        {!isAdmin() && (
+                                            <>
+                                                <Link
+                                                    to={ROUTES.PROFILE}
+                                                    className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                                                    onClick={() => setShowUserMenu(false)}
+                                                >
+                                                    <User className="w-4 h-4" />
+                                                    My Profile
+                                                </Link>
+                                                <Link
+                                                    to={ROUTES.SETTINGS}
+                                                    className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                                                    onClick={() => setShowUserMenu(false)}
+                                                >
+                                                    <Settings className="w-4 h-4" />
+                                                    Settings
+                                                </Link>
+                                            </>
+                                        )}
                                         <hr className="my-2" />
                                         <button
                                             onClick={handleLogout}
@@ -133,7 +137,7 @@ export const Navbar = () => {
                                         </Avatar>
                                         <div>
                                             <p className="font-medium text-gray-900">{user?.name}</p>
-                                            <p className="text-sm text-gray-500 capitalize">{user?.role}</p>
+                                            <p className="text-sm text-gray-500 capitalize">{user?.accountType === 'ADMIN' ? 'Admin' : isProvider() ? 'Provider' : 'Customer'}</p>
                                         </div>
                                     </div>
 
@@ -156,20 +160,24 @@ export const Navbar = () => {
 
                                     <hr className="my-2" />
 
-                                    <Link
-                                        to={ROUTES.PROFILE}
-                                        className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
-                                    >
-                                        <User className="w-4 h-4" />
-                                        My Profile
-                                    </Link>
-                                    <Link
-                                        to={ROUTES.SETTINGS}
-                                        className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
-                                    >
-                                        <Settings className="w-4 h-4" />
-                                        Settings
-                                    </Link>
+                                    {!isAdmin() && (
+                                        <>
+                                            <Link
+                                                to={ROUTES.PROFILE}
+                                                className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
+                                            >
+                                                <User className="w-4 h-4" />
+                                                My Profile
+                                            </Link>
+                                            <Link
+                                                to={ROUTES.SETTINGS}
+                                                className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
+                                            >
+                                                <Settings className="w-4 h-4" />
+                                                Settings
+                                            </Link>
+                                        </>
+                                    )}
                                     <button
                                         onClick={handleLogout}
                                         className="flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg w-full"

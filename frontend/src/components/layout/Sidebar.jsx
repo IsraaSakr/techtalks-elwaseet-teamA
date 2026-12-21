@@ -16,10 +16,12 @@ import {
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { useNavigation } from '../../hooks/useNavigation';
+import { useAuth } from '../../hooks/useAuth';
 
 export const Sidebar = ({ isOpen = true, toggle }) => {
     const location = useLocation();
     const { navItems } = useNavigation();
+    const { isAdmin } = useAuth();
 
     const isActive = (path) => {
         return location.pathname === path || location.pathname.startsWith(path + '/');
@@ -69,7 +71,8 @@ export const Sidebar = ({ isOpen = true, toggle }) => {
                 })}
             </nav>
 
-            {/* Bottom section */}
+            {/* Bottom section. Admin accounts have no settings on the backend */}
+            {!isAdmin() && (
             <div className="px-4 py-4 border-t border-border">
                 <Link
                     to={ROUTES.SETTINGS}
@@ -86,6 +89,7 @@ export const Sidebar = ({ isOpen = true, toggle }) => {
                     {isOpen && <span className="truncate">Settings</span>}
                 </Link>
             </div>
+            )}
         </aside>
     );
 };
