@@ -1,6 +1,5 @@
 package com.elwaseet.backend.controller;
 
-import com.elwaseet.backend.dto.transaction.TransactionRequestDTO;
 import com.elwaseet.backend.dto.transaction.TransactionResponseDTO;
 import com.elwaseet.backend.entity.Transaction;
 import com.elwaseet.backend.entity.User;
@@ -20,17 +19,6 @@ public class TransactionController {
 
     public TransactionController(TransactionService transactionService) {
         this.transactionService = transactionService;
-    }
-
-    @PostMapping("/commit")
-    public TransactionResponseDTO commit(@RequestBody TransactionRequestDTO request) {
-        Transaction tx = transactionService.commit(
-                request.getJobId(),
-                request.getCustomerId(),
-                request.getProviderId(),
-                request.getAmount()
-        );
-        return toResponse(tx);
     }
 
     @PostMapping("/{id}/start")
@@ -76,17 +64,7 @@ public class TransactionController {
 
     // --- Mapper ---
     private TransactionResponseDTO toResponse(Transaction tx) {
-        TransactionResponseDTO dto = new TransactionResponseDTO();
-        dto.setTransactionId(tx.getTransactionId());
-        dto.setStatus(tx.getStatus().name());
-        dto.setAmount(tx.getAmount());
-        dto.setCommittedAt(tx.getCommittedAt());
-        dto.setInProgressAt(tx.getInProgressAt());
-        dto.setCompletedAt(tx.getCompletedAt());
-        dto.setConfirmedAt(tx.getConfirmedAt());
-        dto.setDisputedAt(tx.getDisputedAt());
-        dto.setResolvedAt(tx.getResolvedAt());
-        return dto;
+        return new TransactionResponseDTO(tx);
     }
 
         /**

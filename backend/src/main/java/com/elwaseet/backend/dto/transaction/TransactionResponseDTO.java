@@ -13,6 +13,12 @@ public class TransactionResponseDTO {
     private LocalDateTime confirmedAt;
     private LocalDateTime disputedAt;
     private LocalDateTime resolvedAt;
+    private Long jobId;
+    private String jobTitle;
+    private Long customerId;
+    private String customerName;
+    private Long providerId;
+    private String providerName;
 
     public TransactionResponseDTO() {
     }
@@ -27,6 +33,12 @@ public class TransactionResponseDTO {
         this.confirmedAt = transaction.getConfirmedAt();
         this.disputedAt = transaction.getDisputedAt();
         this.resolvedAt = transaction.getResolvedAt();
+        this.jobId = transaction.getJob().getJobId();
+        this.jobTitle = transaction.getJob().getTitle();
+        this.customerId = transaction.getCustomer().getUserId();
+        this.customerName = transaction.getCustomer().getName();
+        this.providerId = transaction.getProvider().getUserId();
+        this.providerName = transaction.getProvider().getName();
     }
 
     // getters & setters
@@ -100,5 +112,53 @@ public class TransactionResponseDTO {
 
     public void setResolvedAt(LocalDateTime resolvedAt) {
         this.resolvedAt = resolvedAt;
+    }
+
+    public Long getJobId() {
+        return jobId;
+    }
+
+    public void setJobId(Long jobId) {
+        this.jobId = jobId;
+    }
+
+    public String getJobTitle() {
+        return jobTitle;
+    }
+
+    public void setJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle;
+    }
+
+    public Long getCustomerId() {
+        return customerId;
+    }
+
+    public void setCustomerId(Long customerId) {
+        this.customerId = customerId;
+    }
+
+    public String getCustomerName() {
+        return customerName;
+    }
+
+    public void setCustomerName(String customerName) {
+        this.customerName = customerName;
+    }
+
+    public Long getProviderId() {
+        return providerId;
+    }
+
+    public void setProviderId(Long providerId) {
+        this.providerId = providerId;
+    }
+
+    public String getProviderName() {
+        return providerName;
+    }
+
+    public void setProviderName(String providerName) {
+        this.providerName = providerName;
     }
 }
