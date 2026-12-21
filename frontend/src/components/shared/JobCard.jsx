@@ -57,7 +57,7 @@ export const JobCard = ({ job, showActions = true, onViewDetails, className = ''
 
     const handleViewDetails = () => {
         if (onViewDetails) {
-            onViewDetails(job.id);
+            onViewDetails(job.jobId);
         }
     };
 
