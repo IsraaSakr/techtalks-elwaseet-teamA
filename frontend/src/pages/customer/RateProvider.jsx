@@ -4,7 +4,8 @@ import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
-import { jobsAPI } from '../../lib/api';
+import { reviewsAPI, transactionsAPI } from '../../lib/api';
+import { errorText } from '../../lib/utils';
 import { ROUTES } from '../../lib/constants';
 import { Star } from 'lucide-react';
 import { toast } from 'react-hot-toast';
@@ -26,18 +27,16 @@ export const RateProvider = () => {
 
         try {
             setLoading(true);
-            // First confirm the completion
-            await jobsAPI.confirm(id);
-            // Then submit review (mocking this part as review API might stick to job or provider)
-            // assuming an API like jobsAPI.review(id, { rating, comment }) exists or just mocking it
-            // For now, we just confirm and move on, maybe adding a toast about review
-            await new Promise(resolve => setTimeout(resolve, 800)); // Mock delay
-            
-            toast.success('Job completed and review submitted!');
+            const transaction = (await transactionsAPI.getAllByJob())[id];
+            if (!transaction) {
+                toast.error('You can only review a job after it has been paid');
+                return;
+            }
+            await reviewsAPI.create({ transactionId: transaction.transactionId, rating, comment });
+            toast.success('Thanks, your review is posted!');
             navigate(ROUTES.CUSTOMER_JOB_DETAILS(id));
         } catch (error) {
-            console.error('Error submitting review:', error);
-            toast.error('Failed to submit review');
+            toast.error(errorText(error));
         } finally {
             setLoading(false);
         }
@@ -47,7 +46,7 @@ export const RateProvider = () => {
         <div className="max-w-2xl mx-auto space-y-6">
             <div className="text-center">
                 <h1 className="text-3xl font-bold text-gray-900">Rate Your Experience</h1>
-                <p className="text-gray-600 mt-1">Please rate the provider's work to complete this job</p>
+                <p className="text-gray-600 mt-1">How did the provider do? Your review is public.</p>
             </div>
 
             <Card>
@@ -88,6 +87,7 @@ export const RateProvider = () => {
                             <Label htmlFor="comment">Additional Comments (Optional)</Label>
                             <Textarea
                                 id="comment"
+                                maxLength={500}
                                 placeholder="Share your experience with this provider..."
                                 className="min-h-[120px]"
                                 value={comment}
@@ -101,7 +101,7 @@ export const RateProvider = () => {
                                 variant="outline"
                                 onClick={() => navigate(ROUTES.CUSTOMER_JOB_DETAILS(id))}
                             >
-                                Cancel
+                                Skip for now
                             </Button>
                             <Button 
                                 type="submit" 

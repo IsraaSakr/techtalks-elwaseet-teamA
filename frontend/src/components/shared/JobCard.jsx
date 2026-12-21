@@ -18,7 +18,7 @@ import {
     Wrench,
     ArrowRight
 } from 'lucide-react';
-import { formatCurrency, formatDate } from '../../lib/utils';
+import { formatCurrency, formatDate, formatLocation } from '../../lib/utils';
 import { StatusBadge } from './StatusBadge';
 const getCategoryConfig = (category) => {
     const icons = {
@@ -50,7 +50,7 @@ const defaultTheme = {
     button: 'bg-blue-600 hover:bg-blue-700 text-white',
 };
 
-export const JobCard = ({ job, showActions = true, onViewDetails, className = '' }) => {
+export const JobCard = ({ job, status = job.status, showActions = true, onViewDetails, className = '' }) => {
     const config = getCategoryConfig(job.category);
     const CategoryIcon = config.icon;
     const theme = defaultTheme;
@@ -77,13 +77,13 @@ export const JobCard = ({ job, showActions = true, onViewDetails, className = ''
                     <div className="flex justify-between items-start gap-4">
                         <div className="space-y-1">
                             <Badge variant="outline" className={`${theme.badge} border shadow-sm`}>
-                                {job.category}
+                                {job.category || 'Uncategorized'}
                             </Badge>
                             <h3 className={`text-xl font-bold ${theme.text} line-clamp-1`}>
                                 {job.title}
                             </h3>
                         </div>
-                        <StatusBadge status={job.status} type="job" />
+                        <StatusBadge status={status} type="job" />
                     </div>
 
                     {/* Description */}
@@ -95,7 +95,7 @@ export const JobCard = ({ job, showActions = true, onViewDetails, className = ''
                     <div className="flex flex-wrap gap-y-2 gap-x-4 text-sm mt-2">
                         <div className={`flex items-center gap-1.5 ${theme.subText}`}>
                             <MapPin className="w-4 h-4" />
-                            <span className="font-medium">{job.location}</span>
+                            <span className="font-medium">{formatLocation(job.location)}</span>
                         </div>
                         <div className={`flex items-center gap-1.5 ${theme.subText}`}>
                             <DollarSign className="w-4 h-4" />
@@ -105,7 +105,7 @@ export const JobCard = ({ job, showActions = true, onViewDetails, className = ''
                         </div>
                         <div className={`flex items-center gap-1.5 ${theme.subText}`}>
                             <Calendar className="w-4 h-4" />
-                            <span className="font-medium">{formatDate(job.createdAt)}</span>
+                            <span className="font-medium">{formatDate(job.postedAt)}</span>
                         </div>
                     </div>
                 </CardContent>

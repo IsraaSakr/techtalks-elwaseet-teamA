@@ -1,5 +1,4 @@
 import { Outlet } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
 
 export const PublicLayout = () => {
     return (
@@ -30,7 +29,6 @@ export const PublicLayout = () => {
                     </p>
                 </div>
             </footer>
-            <Toaster position="top-center" reverseOrder={false} />
         </div>
     );
 };

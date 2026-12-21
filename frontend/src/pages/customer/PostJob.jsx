@@ -1,16 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { Alert, AlertDescription } from '../../components/ui/alert';
 import { AlertCircle, Loader2, Upload, X } from 'lucide-react';
-import { jobsAPI } from '../../lib/api';
-import { SERVICE_CATEGORIES, ROUTES, VALIDATION } from '../../lib/constants';
-import { validators } from '../../lib/utils';
+import { jobsAPI, categoriesAPI } from '../../lib/api';
+import { ROUTES, VALIDATION, LOCATIONS, URGENCY_LEVELS } from '../../lib/constants';
+import { validators, errorText, capitalize } from '../../lib/utils';
 import ScrollReveal from '../../components/ui/ScrollReveal';
 
 export const PostJob = () => {
@@ -18,15 +18,23 @@ export const PostJob = () => {
     const [formData, setFormData] = useState({
         title: '',
         description: '',
-        category: '',
+        categoryId: '',
         location: '',
+        urgency: 'MEDIUM',
         budgetMin: '',
         budgetMax: '',
     });
+    const [categories, setCategories] = useState([]);
     const [photos, setPhotos] = useState([]);
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
     const [apiError, setApiError] = useState('');
+
+    useEffect(() => {
+        categoriesAPI.getAll()
+            .then((data) => setCategories(data.categories))
+            .catch(() => setApiError('Could not load the categories. Please refresh the page.'));
+    }, []);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -36,12 +44,7 @@ export const PostJob = () => {
         }
     };
 
-    const handleCategoryChange = (value) => {
-        setFormData(prev => ({ ...prev, category: value }));
-        if (errors.category) {
-            setErrors(prev => ({ ...prev, category: '' }));
-        }
-    };
+    const handleSelect = (name) => (value) => handleChange({ target: { name, value } });
 
     const handlePhotoUpload = (e) => {
         const files = Array.from(e.target.files);
@@ -87,21 +90,25 @@ export const PostJob = () => {
 
         if (!formData.title.trim()) {
             newErrors.title = 'Job title is required';
+        } else if (formData.title.trim().length < VALIDATION.JOB_TITLE_MIN_LENGTH) {
+            newErrors.title = `Title must be at least ${VALIDATION.JOB_TITLE_MIN_LENGTH} characters`;
         } else if (formData.title.length > VALIDATION.JOB_TITLE_MAX_LENGTH) {
             newErrors.title = `Title must be less than ${VALIDATION.JOB_TITLE_MAX_LENGTH} characters`;
         }
 
         if (!formData.description.trim()) {
             newErrors.description = 'Description is required';
+        } else if (formData.description.trim().length < VALIDATION.JOB_DESCRIPTION_MIN_LENGTH) {
+            newErrors.description = `Description must be at least ${VALIDATION.JOB_DESCRIPTION_MIN_LENGTH} characters`;
         } else if (formData.description.length > VALIDATION.JOB_DESCRIPTION_MAX_LENGTH) {
             newErrors.description = `Description must be less than ${VALIDATION.JOB_DESCRIPTION_MAX_LENGTH} characters`;
         }
 
-        if (!formData.category) {
-            newErrors.category = 'Please select a category';
+        if (!formData.categoryId) {
+            newErrors.categoryId = 'Please select a category';
         }
 
-        if (!formData.location.trim()) {
+        if (!formData.location) {
             newErrors.location = 'Location is required';
         }
 
@@ -116,7 +123,7 @@ export const PostJob = () => {
             newErrors.budgetMax = 'Please enter a valid maximum budget';
         }
 
-        if (budgetMin && budgetMax && budgetMin > budgetMax) {
+        if (budgetMin && budgetMax && budgetMin >= budgetMax) {
             newErrors.budgetMax = 'Maximum budget must be greater than minimum';
         }
 
@@ -135,20 +142,20 @@ export const PostJob = () => {
         setLoading(true);
 
         try {
-            // In a real app, you'd upload photos first and get URLs
-            const photoUrls = photos.map(p => p.preview); // Mock URLs
-
             const jobData = {
-                ...formData,
+                title: formData.title.trim(),
+                description: formData.description.trim(),
+                categoryId: Number(formData.categoryId),
+                location: formData.location,
+                urgency: formData.urgency,
                 budgetMin: parseFloat(formData.budgetMin),
                 budgetMax: parseFloat(formData.budgetMax),
-                photos: photoUrls,
             };
 
-            await jobsAPI.create(jobData);
-            navigate(ROUTES.CUSTOMER_DASHBOARD);
+            const job = await jobsAPI.create(jobData, photos.map(p => p.file));
+            navigate(ROUTES.CUSTOMER_JOB_DETAILS(job.jobId));
         } catch (error) {
-            setApiError(error.message || 'Failed to post job. Please try again.');
+            setApiError(errorText(error, 'Failed to post job. Please try again.'));
         } finally {
             setLoading(false);
         }
@@ -219,37 +226,58 @@ export const PostJob = () => {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label htmlFor="category">Category *</Label>
-                                <Select value={formData.category} onValueChange={handleCategoryChange} disabled={loading}>
-                                    <SelectTrigger>
+                                <Label>Category *</Label>
+                                <Select value={formData.categoryId} onValueChange={handleSelect('categoryId')} disabled={loading}>
+                                    <SelectTrigger aria-label="Category">
                                         <SelectValue placeholder="Select a category" />
                                     </SelectTrigger>
-                                    <SelectContent>
-                                        {SERVICE_CATEGORIES.map(category => (
-                                            <SelectItem key={category} value={category}>
-                                                {category}
-                                            </SelectItem>
+                                    <SelectContent className="max-h-72">
+                                        {categories.map(parent => (
+                                            <SelectGroup key={parent.categoryId}>
+                                                <SelectLabel>{parent.categoryName}</SelectLabel>
+                                                {(parent.subcategories?.length ? parent.subcategories : [parent]).map(category => (
+                                                    <SelectItem key={category.categoryId} value={String(category.categoryId)}>
+                                                        {category.categoryName}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                {errors.category && (
-                                    <p className="text-sm text-red-600">{errors.category}</p>
+                                {errors.categoryId && (
+                                    <p className="text-sm text-red-600">{errors.categoryId}</p>
                                 )}
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="location">Location *</Label>
-                                <Input
-                                    id="location"
-                                    name="location"
-                                    value={formData.location}
-                                    onChange={handleChange}
-                                    placeholder="e.g., Beirut"
-                                    disabled={loading}
-                                />
+                                <Label>Location *</Label>
+                                <Select value={formData.location} onValueChange={handleSelect('location')} disabled={loading}>
+                                    <SelectTrigger aria-label="Location">
+                                        <SelectValue placeholder="Select a location" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {LOCATIONS.map(l => (
+                                            <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                                 {errors.location && (
                                     <p className="text-sm text-red-600">{errors.location}</p>
                                 )}
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label>Urgency *</Label>
+                                <Select value={formData.urgency} onValueChange={handleSelect('urgency')} disabled={loading}>
+                                    <SelectTrigger aria-label="Urgency">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {URGENCY_LEVELS.map(u => (
+                                            <SelectItem key={u} value={u}>{capitalize(u)}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
 

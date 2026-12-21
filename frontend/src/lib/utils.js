@@ -1,6 +1,6 @@
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge"
-import { VALIDATION } from './constants';
+import { VALIDATION, LOCATIONS } from './constants';
 
 export function cn(...inputs) {
   return twMerge(clsx(inputs));
@@ -118,6 +118,21 @@ export const truncate = (str, maxLength) => {
 export const capitalize = (str) => {
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 };
+
+// 'MOUNT_LEBANON' -> 'Mount Lebanon'
+export const formatLocation = (value) =>
+  LOCATIONS.find((l) => l.value === value)?.label || value || 'N/A';
+
+// The backend saves photos as 'uploads/jobs/x.jpg', so add its address in front
+export const fileUrl = (path) => {
+  if (!path || /^(https?:|blob:|data:)/.test(path)) return path;
+  const base = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+  return `${base}/${path.replace(/^\//, '')}`;
+};
+
+// Turns an API error into one readable message, including the field errors
+export const errorText = (error, fallback = 'Something went wrong. Please try again.') =>
+  error?.errors?.length ? error.errors.join('. ') : error?.message || fallback;
 
 // Array Helpers
 export const groupBy = (array, key) => {

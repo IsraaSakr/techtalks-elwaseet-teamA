@@ -5,13 +5,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/ca
 import { Briefcase, Clock, CheckCircle, DollarSign, Search } from 'lucide-react';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { EmptyState } from '../../components/shared/EmptyState';
-import { applicationsAPI } from '../../lib/api';
+import { applicationsAPI, transactionsAPI } from '../../lib/api';
+import { useAuth } from '../../hooks/useAuth';
 import { ROUTES, APPLICATION_STATUS } from '../../lib/constants';
 import ScrollReveal from '../../components/ui/ScrollReveal';
 import SpotlightCard from '../../components/ui/SpotlightCard';
 import CountUp from '../../components/ui/CountUp';
 
 export const ProviderDashboard = () => {
+    const { user } = useAuth();
     const [applications, setApplications] = useState([]);
     const [loading, setLoading] = useState(true);
     const [stats, setStats] = useState({
@@ -27,16 +29,19 @@ export const ProviderDashboard = () => {
     const fetchApplications = async () => {
         try {
             setLoading(true);
-            const data = await applicationsAPI.getMyApplications();
-            setApplications(data.applications || []);
-
-            const pending = data.applications?.filter(a => a.status === APPLICATION_STATUS.PENDING).length || 0;
-            const accepted = data.applications?.filter(a => a.status === APPLICATION_STATUS.ACCEPTED).length || 0;
-
+            const [data, transactions] = await Promise.all([
+                applicationsAPI.getMyApplications({ size: 100 }),
+                transactionsAPI.getAllByJob(),
+            ]);
+            const list = data.content;
+            setApplications(list);
             setStats({
-                pending,
-                accepted,
-                total: data.applications?.length || 0,
+                pending: list.filter(a => a.status === APPLICATION_STATUS.PENDING).length,
+                // Accepted applications whose work isn't finished yet
+                accepted: Object.values(transactions).filter(tx =>
+                    tx.providerId === user?.userId && ['COMMITTED', 'IN_PROGRESS'].includes(tx.status)
+                ).length,
+                total: data.totalElements,
             });
         } catch (error) {
             console.error('Error fetching applications:', error);
@@ -175,14 +180,14 @@ export const ProviderDashboard = () => {
                         ) : (
                             <div className="space-y-4">
                                 {applications.slice(0, 5).map(app => (
-                                    <div key={app.id} className="border rounded-xl p-4 hover:shadow-md transition-all duration-200 bg-white">
+                                    <div key={app.applicationId} className="border rounded-xl p-4 hover:shadow-md transition-all duration-200 bg-white">
                                         <div className="flex justify-between items-start">
                                             <div>
-                                                <h3 className="font-bold text-gray-900 text-lg">Job #{app.jobId}</h3>
+                                                <h3 className="font-bold text-gray-900 text-lg">{app.jobTitle}</h3>
                                                 <div className="flex gap-4 mt-2 text-sm text-gray-600">
                                                    <span className="flex items-center gap-1">
                                                        <DollarSign className="w-4 h-4" />
-                                                       Quote: ${app.quote}
+                                                       Quote: ${app.quotedPrice}
                                                    </span>
                                                    <span className="flex items-center gap-1">
                                                        <Clock className="w-4 h-4" />

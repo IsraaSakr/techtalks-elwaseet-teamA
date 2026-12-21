@@ -6,8 +6,9 @@ import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
-import { jobsAPI } from '../../lib/api';
-import { ROUTES } from '../../lib/constants';
+import { disputesAPI, transactionsAPI } from '../../lib/api';
+import { errorText } from '../../lib/utils';
+import { ROUTES, DISPUTE_REASONS } from '../../lib/constants';
 import { toast } from 'react-hot-toast';
 
 export const DisputeJob = () => {
@@ -16,17 +17,26 @@ export const DisputeJob = () => {
     const [loading, setLoading] = useState(false);
     const [reason, setReason] = useState('');
     const [description, setDescription] = useState('');
+    const [evidence, setEvidence] = useState([]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
             setLoading(true);
-            await jobsAPI.dispute(id, { reason, description });
+            const transaction = (await transactionsAPI.getAllByJob())[id];
+            if (!transaction) {
+                toast.error('This job has no payment to dispute yet');
+                return;
+            }
+            await disputesAPI.open({
+                transactionId: transaction.transactionId,
+                reasonCategory: reason,
+                description,
+            }, evidence);
             toast.success('Report submitted successfully');
             navigate(ROUTES.CUSTOMER_JOB_DETAILS(id));
         } catch (error) {
-            console.error('Error submitting dispute:', error);
-            toast.error('Failed to submit report');
+            toast.error(errorText(error));
         } finally {
             setLoading(false);
         }
@@ -52,11 +62,9 @@ export const DisputeJob = () => {
                                     <SelectValue placeholder="Select a reason" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="not_completed">Work not completed</SelectItem>
-                                    <SelectItem value="poor_quality">Poor quality of work</SelectItem>
-                                    <SelectItem value="provider_no_show">Provider did not show up</SelectItem>
-                                    <SelectItem value="payment_issue">Payment issue</SelectItem>
-                                    <SelectItem value="other">Other</SelectItem>
+                                    {DISPUTE_REASONS.map(r => (
+                                        <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
                         </div>
@@ -70,6 +78,22 @@ export const DisputeJob = () => {
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
                                 required
+                            />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="evidence">Photos (optional, up to 5)</Label>
+                            <input
+                                id="evidence"
+                                type="file"
+                                accept=".jpg,.jpeg,.png,.webp"
+                                multiple
+                                className="block w-full text-sm"
+                                onChange={(e) => {
+                                    const files = Array.from(e.target.files);
+                                    if (files.length > 5) toast.error('Only the first 5 photos will be sent');
+                                    setEvidence(files.slice(0, 5));
+                                }}
                             />
                         </div>
 

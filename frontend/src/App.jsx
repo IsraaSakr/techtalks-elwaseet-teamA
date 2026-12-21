@@ -22,7 +22,6 @@ import { RateProvider } from './pages/customer/RateProvider';
 
 // Provider Pages
 import { ProviderDashboard } from './pages/provider/ProviderDashboard';
-import { BrowseJobs } from './pages/provider/BrowseJobs';
 import { MyApplications } from './pages/provider/MyApplications';
 import { ApplyToJob } from './pages/provider/ApplyToJob';
 import { EditProfile as ProviderEditProfile } from './pages/provider/EditProfile';
@@ -81,13 +80,12 @@ function App() {
           {/* Provider Routes */}
           <Route
             element={
-              <ProtectedRoute allowedRoles={[USER_ROLES.PROVIDER, USER_ROLES.HYBRID]}>
+              <ProtectedRoute allowedRoles={[USER_ROLES.HYBRID]}>
                 <DashboardLayout />
               </ProtectedRoute>
             }
           >
             <Route path={ROUTES.PROVIDER_DASHBOARD} element={<ProviderDashboard />} />
-            <Route path={ROUTES.BROWSE_JOBS} element={<BrowseJobs />} />
             <Route path={ROUTES.PROVIDER_JOB_DETAILS(':id')} element={<ApplyToJob />} />
             <Route path={ROUTES.MY_APPLICATIONS} element={<MyApplications />} />
             <Route path={ROUTES.EDIT_PROFILE} element={<ProviderEditProfile />} />

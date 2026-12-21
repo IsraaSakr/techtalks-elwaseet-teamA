@@ -7,10 +7,10 @@ import { Textarea } from '../../components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Badge } from '../../components/ui/badge';
 import { Alert, AlertDescription } from '../../components/ui/alert';
-import { MapPin, DollarSign, Calendar, AlertCircle, Loader2, ArrowLeft, Send } from 'lucide-react';
+import { MapPin, DollarSign, Calendar, AlertCircle, Clock, Loader2, ArrowLeft, Send } from 'lucide-react';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { jobsAPI, applicationsAPI } from '../../lib/api';
-import { formatCurrency, formatDate } from '../../lib/utils';
+import { formatCurrency, formatDate, formatLocation, fileUrl, errorText } from '../../lib/utils';
 import { ROUTES } from '../../lib/constants';
 import ScrollReveal from '../../components/ui/ScrollReveal';
 
@@ -36,7 +36,7 @@ export const ApplyToJob = () => {
         try {
             setLoading(true);
             const data = await jobsAPI.getById(id);
-            setJob(data.job);
+            setJob(data);
         } catch (error) {
             console.error('Error fetching job:', error);
             setApiError('Failed to load job details');
@@ -60,8 +60,8 @@ export const ApplyToJob = () => {
             newErrors.quote = 'Please enter a valid quote amount';
         }
 
-        if (job && parseFloat(formData.quote) > job.budgetMax) {
-            newErrors.quote = `Quote exceeds maximum budget of ${formatCurrency(job.budgetMax)}`;
+        if (job && (parseFloat(formData.quote) < job.budgetMin || parseFloat(formData.quote) > job.budgetMax)) {
+            newErrors.quote = `Quote must be between ${formatCurrency(job.budgetMin)} and ${formatCurrency(job.budgetMax)}`;
         }
 
         if (!formData.availability.trim()) {
@@ -90,14 +90,14 @@ export const ApplyToJob = () => {
 
         try {
             await applicationsAPI.apply(id, {
-                quote: parseFloat(formData.quote),
+                quotedPrice: parseFloat(formData.quote),
                 availability: formData.availability,
                 message: formData.message,
             });
 
             navigate(ROUTES.MY_APPLICATIONS);
         } catch (error) {
-            setApiError(error.message || 'Failed to submit application. Please try again.');
+            setApiError(errorText(error, 'Failed to submit application. Please try again.'));
         } finally {
             setSubmitting(false);
         }
@@ -138,7 +138,7 @@ export const ApplyToJob = () => {
                                 <h1 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-tight">{job.title}</h1>
                                 <div className="flex items-center gap-2 mt-2 text-sm text-gray-600">
                                     <Clock className="w-4 h-4" />
-                                    Posted {formatDate(job.createdAt)}
+                                    Posted {formatDate(job.postedAt)}
                                 </div>
                             </div>
                             <Badge className="text-base px-4 py-1.5 bg-white text-blue-700 shadow-sm border-blue-100">
@@ -158,7 +158,7 @@ export const ApplyToJob = () => {
                                 <div className="p-2 bg-white rounded-full shadow-sm">
                                     <MapPin className="w-5 h-5 text-blue-600" />
                                 </div>
-                                <span className="font-medium">{job.location}</span>
+                                <span className="font-medium">{formatLocation(job.location)}</span>
                             </div>
                             <div className="flex items-center gap-3 text-gray-700">
                                 <div className="p-2 bg-white rounded-full shadow-sm">
@@ -170,14 +170,14 @@ export const ApplyToJob = () => {
                             </div>
                         </div>
 
-                        {job.photos && job.photos.length > 0 && (
+                        {job.photoUrls?.length > 0 && (
                             <div>
                                 <h3 className="font-semibold text-gray-900 mb-4 text-lg">Photos</h3>
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                    {job.photos.map((photo, index) => (
+                                    {job.photoUrls.map((photo, index) => (
                                         <img
                                             key={index}
-                                            src={photo}
+                                            src={fileUrl(photo)}
                                             alt={`Job photo ${index + 1}`}
                                             className="w-full h-32 object-cover rounded-xl shadow-sm border hover:shadow-md transition-all cursor-pointer"
                                         />
@@ -238,6 +238,7 @@ export const ApplyToJob = () => {
                                         <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                                         <Input
                                             id="availability"
+                                            maxLength={500}
                                             name="availability"
                                             value={formData.availability}
                                             onChange={handleChange}
@@ -256,6 +257,7 @@ export const ApplyToJob = () => {
                                 <Label htmlFor="message" className="text-base font-medium">Cover Message *</Label>
                                 <Textarea
                                     id="message"
+                                    maxLength={1000}
                                     name="message"
                                     value={formData.message}
                                     onChange={handleChange}

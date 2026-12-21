@@ -69,6 +69,15 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    const resendOTP = async (email) => {
+        try {
+            await authAPI.resendOTP(email);
+            return { success: true };
+        } catch (error) {
+            return { success: false, error: error.message || 'Could not resend the code' };
+        }
+    };
+
     const logout = async () => {
         try {
             await authAPI.logout();
@@ -100,6 +109,7 @@ export const AuthProvider = ({ children }) => {
         login,
         register,
         verifyOTP,
+        resendOTP,
         logout,
         updateUser,
         hasRole,

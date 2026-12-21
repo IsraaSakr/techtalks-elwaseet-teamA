@@ -1,4 +1,3 @@
-import { useAuth } from '../../hooks/useAuth';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/button';
@@ -11,9 +10,23 @@ import SpotlightCard from '../../components/ui/SpotlightCard';
 import CountUp from '../../components/ui/CountUp';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { EmptyState } from '../../components/shared/EmptyState';
-import { jobsAPI } from '../../lib/api';
-import { ROUTES, JOB_STATUS } from '../../lib/constants';
+import { jobsAPI, transactionsAPI } from '../../lib/api';
+import { ROUTES, JOB_STATUS, TRANSACTION_STATUS } from '../../lib/constants';
 import ScrollReveal from '../../components/ui/ScrollReveal';
+
+// The job itself never becomes paid or disputed: only its escrow transaction does
+const getStage = (job, transaction) => {
+    const { PAID, DISPUTED, RESOLVED } = TRANSACTION_STATUS;
+    return [PAID, DISPUTED, RESOLVED].includes(transaction?.status) ? transaction.status : job.status;
+};
+
+const TAB_STAGES = {
+    active: [JOB_STATUS.IN_REVIEW, JOB_STATUS.IN_PROGRESS],
+    pending: [JOB_STATUS.OPEN],
+    completed: [JOB_STATUS.COMPLETED],
+    paid: [TRANSACTION_STATUS.PAID],
+    disputed: [TRANSACTION_STATUS.DISPUTED, TRANSACTION_STATUS.RESOLVED],
+};
 
 const JobList = ({ jobs }) => {
     const navigate = useNavigate();
@@ -51,6 +64,7 @@ const JobList = ({ jobs }) => {
                     <JobCard
                         key={job.jobId}
                         job={job}
+                        status={job.stage}
                         onViewDetails={(id) => navigate(ROUTES.CUSTOMER_JOB_DETAILS(id))}
                         className="w-full md:w-[calc(33.33%-11px)] md:min-w-[calc(33.33%-11px)] md:flex-shrink-0 md:snap-start"
                     />
@@ -71,62 +85,34 @@ const JobList = ({ jobs }) => {
 };
 
 export const CustomerDashboard = () => {
-    const { user } = useAuth();
     const [activeTab, setActiveTab] = useState('all');
     const [jobs, setJobs] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [stats, setStats] = useState({
-        active: 0,
-        completed: 0,
-        pending: 0,
-    });
+    const [error, setError] = useState('');
 
     useEffect(() => {
+        const fetchJobs = async () => {
+            try {
+                const [page, transactions] = await Promise.all([
+                    jobsAPI.getMyJobs({ size: 100 }),
+                    transactionsAPI.getAllByJob(),
+                ]);
+                setJobs(page.content.map(job => ({ ...job, stage: getStage(job, transactions[job.jobId]) })));
+            } catch (err) {
+                setError(err.message);
+            } finally {
+                setLoading(false);
+            }
+        };
         fetchJobs();
-    }, [user]);
+    }, []);
 
-    const fetchJobs = async () => {
-        try {
-            setLoading(true);
-            const data = await jobsAPI.getMyJobs();
-            const allJobs = data.content || [];
-            
-            // Filter to only this user's jobs
-            const myJobs = allJobs.filter(job => job.customer?.id === user?.userId);
-            setJobs(myJobs);
+    const filterJobs = (tab) => jobs.filter(job => TAB_STAGES[tab].includes(job.stage));
 
-            const active = myJobs.filter(j =>
-                j.status === JOB_STATUS.IN_PROGRESS || j.status === JOB_STATUS.OPEN
-            ).length;
-            const completed = myJobs.filter(j => j.status === JOB_STATUS.CONFIRMED).length;
-            const pending = myJobs.filter(j => j.status === JOB_STATUS.COMPLETED).length;
-
-            setStats({ active, completed, pending });
-        } catch (error) {
-            console.error('Error fetching jobs:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const filterJobs = (status) => {
-        if (!status || status === 'all') return jobs;
-        if (status === 'active') {
-            return jobs.filter(j => j.status === JOB_STATUS.IN_PROGRESS);
-        }
-        if (status === 'pending') {
-            return jobs.filter(j => j.status === JOB_STATUS.OPEN);
-        }
-        if (status === 'completed') {
-            return jobs.filter(j => j.status === JOB_STATUS.COMPLETED);
-        }
-        if (status === 'confirmed') {
-            return jobs.filter(j => j.status === JOB_STATUS.CONFIRMED);
-        }
-        if (status === 'disputed') {
-            return jobs.filter(j => j.status === JOB_STATUS.DISPUTED);
-        }
-        return jobs;
+    const stats = {
+        active: filterJobs('active').length,
+        pending: filterJobs('completed').length,
+        completed: filterJobs('paid').length,
     };
 
     if (loading) {
@@ -134,6 +120,7 @@ export const CustomerDashboard = () => {
     }
     return (
         <div className="space-y-6" >
+            {error && <p className="text-center text-red-600">{error}</p>}
             {/* Header */}
             <ScrollReveal>
                 <div className="flex flex-col items-center justify-center gap-2 text-center py-8">
@@ -197,11 +184,11 @@ export const CustomerDashboard = () => {
                 </ScrollReveal>
 
                 <ScrollReveal delay={0.3} className="h-full">
-                    <div onClick={() => setActiveTab('confirmed')} className="h-full cursor-pointer">
+                    <div onClick={() => setActiveTab('paid')} className="h-full cursor-pointer">
                         <SpotlightCard className="h-full bg-white border-gray-200" spotlightColor="rgba(34, 197, 94, 0.2)">
                             <div className="flex flex-row items-center justify-between pb-2">
                                 <h3 className="text-sm font-medium text-gray-500">
-                                    Confirmed Jobs
+                                    Paid Jobs
                                 </h3>
                                 <CheckCircle className="w-5 h-5 text-green-600" />
                             </div>
@@ -248,7 +235,7 @@ export const CustomerDashboard = () => {
                                     value="pending"
                                     className="data-[state=active]:bg-yellow-500/10 data-[state=active]:backdrop-blur-sm data-[state=active]:text-yellow-600 data-[state=active]:border-yellow-200/50 data-[state=active]:border shadow-none rounded-lg transition-all duration-300"
                                 >
-                                    Pending
+                                    Open
                                 </TabsTrigger>
                                 <TabsTrigger 
                                     value="completed"
@@ -257,10 +244,10 @@ export const CustomerDashboard = () => {
                                     Completed
                                 </TabsTrigger>
                                 <TabsTrigger 
-                                    value="confirmed"
+                                    value="paid"
                                     className="data-[state=active]:bg-green-500/10 data-[state=active]:backdrop-blur-sm data-[state=active]:text-green-600 data-[state=active]:border-green-200/50 data-[state=active]:border shadow-none rounded-lg transition-all duration-300"
                                 >
-                                    Confirmed
+                                    Paid
                                 </TabsTrigger>
                                 <TabsTrigger 
                                     value="disputed"
@@ -303,7 +290,7 @@ export const CustomerDashboard = () => {
                             <TabsContent value="pending" className="mt-6">
                                 {filterJobs('pending').length === 0 ? (
                                     <EmptyState
-                                        title="No pending jobs"
+                                        title="No open jobs"
                                         description="You don't have any open jobs waiting for providers"
                                     />
                                 ) : (
@@ -322,14 +309,14 @@ export const CustomerDashboard = () => {
                                 )}
                             </TabsContent>
     
-                            <TabsContent value="confirmed" className="mt-6">
-                                {filterJobs('confirmed').length === 0 ? (
+                            <TabsContent value="paid" className="mt-6">
+                                {filterJobs('paid').length === 0 ? (
                                     <EmptyState
-                                        title="No confirmed jobs"
-                                        description="Your confirmed jobs will appear here"
+                                        title="No paid jobs"
+                                        description="Jobs you confirmed and paid will appear here"
                                     />
                                 ) : (
-                                    <JobList jobs={filterJobs('confirmed')} />
+                                    <JobList jobs={filterJobs('paid')} />
                                 )}
                             </TabsContent>
 

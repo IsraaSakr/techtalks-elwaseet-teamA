@@ -5,26 +5,21 @@ import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { jobsAPI } from '../../lib/api';
-import { formatRelativeTime } from '../../lib/utils';
+import { formatRelativeTime, formatLocation, fileUrl } from '../../lib/utils';
+import { ROUTES, JOB_STATUS } from '../../lib/constants';
+import { StatusBadge } from '../../components/shared/StatusBadge';
+import { useAuth } from '../../hooks/useAuth';
 
 const URGENCY_COLORS = {
     LOW: 'bg-gray-100 text-gray-700 border-gray-200',
     MEDIUM: 'bg-blue-100 text-blue-700 border-blue-200',
     HIGH: 'bg-orange-100 text-orange-700 border-orange-200',
-    IMMEDIATE: 'bg-red-100 text-red-700 border-red-200',
-};
-
-const STATUS_COLORS = {
-    OPEN: 'bg-green-100 text-green-700',
-    IN_PROGRESS: 'bg-yellow-100 text-yellow-700',
-    COMPLETED: 'bg-blue-100 text-blue-700',
-    CONFIRMED: 'bg-emerald-100 text-emerald-700',
-    DISPUTED: 'bg-red-100 text-red-700',
 };
 
 export const BrowseJobDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { user, isProvider } = useAuth();
     const [job, setJob] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -62,7 +57,8 @@ export const BrowseJobDetailPage = () => {
     if (!job) return null;
 
     const urgencyClass = URGENCY_COLORS[job.urgency] || 'bg-gray-100 text-gray-700 border-gray-200';
-    const statusClass = STATUS_COLORS[job.status] || 'bg-gray-100 text-gray-700';
+    const isOwner = job.customer?.id === user?.userId;
+    const canApply = isProvider() && !isOwner && job.status === JOB_STATUS.OPEN;
 
     return (
         <div className="max-w-3xl mx-auto space-y-6">
@@ -84,9 +80,7 @@ export const BrowseJobDetailPage = () => {
                             <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${urgencyClass}`}>
                                 {job.urgency}
                             </span>
-                            <span className={`text-xs font-medium px-3 py-1 rounded-full ${statusClass}`}>
-                                {job.status}
-                            </span>
+                            <StatusBadge status={job.status} />
                         </div>
                     </div>
 
@@ -99,7 +93,7 @@ export const BrowseJobDetailPage = () => {
                         </div>
                         <div className="flex items-center gap-2 text-sm text-gray-600">
                             <MapPin className="w-4 h-4 text-blue-500 flex-shrink-0" />
-                            <span>{job.location}</span>
+                            <span>{formatLocation(job.location)}</span>
                         </div>
                         {job.category && (
                             <div className="flex items-center gap-2 text-sm text-gray-600">
@@ -131,7 +125,7 @@ export const BrowseJobDetailPage = () => {
                                 {job.photoUrls.map((url, i) => (
                                     <img
                                         key={i}
-                                        src={url}
+                                        src={fileUrl(url)}
                                         alt={`Job photo ${i + 1}`}
                                         className="w-28 h-28 object-cover rounded-lg border border-gray-200"
                                     />
@@ -148,13 +142,24 @@ export const BrowseJobDetailPage = () => {
                             </div>
                             <div>
                                 <p className="text-sm font-medium text-gray-900">{job.customer.name}</p>
-                                <p className="text-xs text-gray-500">{job.customer.location}</p>
+                                <p className="text-xs text-gray-500">{formatLocation(job.customer.location)}</p>
                             </div>
                             <div className="ml-auto text-right">
                                 <p className="text-xs text-gray-500">Applications</p>
                                 <p className="text-lg font-bold text-gray-900">{job.applicationCount ?? 0}</p>
                             </div>
                         </div>
+                    )}
+
+                    {canApply && (
+                        <Button className="w-full" onClick={() => navigate(ROUTES.PROVIDER_JOB_DETAILS(id))}>
+                            Apply to this job
+                        </Button>
+                    )}
+                    {isOwner && (
+                        <Button className="w-full" onClick={() => navigate(ROUTES.CUSTOMER_JOB_DETAILS(id))}>
+                            Manage this job
+                        </Button>
                     )}
                 </CardContent>
             </Card>

@@ -7,18 +7,9 @@ import { Card, CardContent } from '../../components/ui/card';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { EmptyState } from '../../components/shared/EmptyState';
 import { jobsAPI } from '../../lib/api';
-import { formatRelativeTime } from '../../lib/utils';
-import { ROUTES } from '../../lib/constants';
+import { formatRelativeTime, formatLocation } from '../../lib/utils';
+import { ROUTES, LOCATIONS, URGENCY_LEVELS } from '../../lib/constants';
 
-const LOCATIONS = [
-    { value: 'BEIRUT', label: 'Beirut' },
-    { value: 'MOUNT_LEBANON', label: 'Mount Lebanon' },
-    { value: 'NORTH_LEBANON', label: 'North Lebanon' },
-    { value: 'SOUTH_LEBANON', label: 'South Lebanon' },
-    { value: 'BEKAA', label: 'Bekaa' },
-    { value: 'NABATIEH', label: 'Nabatieh' },
-];
-const URGENCY_LEVELS = ['LOW', 'MEDIUM', 'HIGH'];
 
 const URGENCY_COLORS = {
     LOW: 'bg-gray-100 text-gray-700',
@@ -55,7 +46,7 @@ const JobBrowseCard = ({ job, onClick }) => {
                     </span>
                     <span className="flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 text-blue-500" />
-                        {job.location}
+                        {formatLocation(job.location)}
                     </span>
                     {job.category && (
                         <span className="flex items-center gap-1 text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full text-xs">

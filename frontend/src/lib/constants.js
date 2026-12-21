@@ -10,27 +10,53 @@ export const USER_ROLES = {
 // Job Statuses
 export const JOB_STATUS = {
     OPEN: 'OPEN',
+    IN_REVIEW: 'IN_REVIEW', // provider accepted, work not started yet
     IN_PROGRESS: 'IN_PROGRESS',
     COMPLETED: 'COMPLETED',
-    CONFIRMED: 'CONFIRMED',
-    DISPUTED: 'DISPUTED',
+    CANCELLED: 'CANCELLED',
 };
+
+export const URGENCY_LEVELS = ['LOW', 'MEDIUM', 'HIGH'];
+
+// Same values as the backend's Location enum
+export const LOCATIONS = [
+    { value: 'BEIRUT', label: 'Beirut' },
+    { value: 'MOUNT_LEBANON', label: 'Mount Lebanon' },
+    { value: 'NORTH_LEBANON', label: 'North Lebanon' },
+    { value: 'SOUTH_LEBANON', label: 'South Lebanon' },
+    { value: 'BEKAA', label: 'Bekaa' },
+    { value: 'NABATIEH', label: 'Nabatieh' },
+];
 
 // Application Statuses
 export const APPLICATION_STATUS = {
     PENDING: 'PENDING',
     ACCEPTED: 'ACCEPTED',
     REJECTED: 'REJECTED',
+    CANCELLED: 'CANCELLED',
 };
 
 // Transaction/Escrow Statuses
 export const TRANSACTION_STATUS = {
-    HELD: 'HELD',
-    RELEASED: 'RELEASED',
-    REFUNDED: 'REFUNDED',
-    SPLIT: 'SPLIT',
+    COMMITTED: 'COMMITTED', // money held, work not started
+    IN_PROGRESS: 'IN_PROGRESS',
+    COMPLETED: 'COMPLETED', // provider finished, waiting for the customer
+    CONFIRMED: 'CONFIRMED', // customer approved, money not released yet
+    PAID: 'PAID',
     DISPUTED: 'DISPUTED',
+    RESOLVED: 'RESOLVED',
 };
+
+export const DISPUTE_REASONS = [
+    { value: 'WORK_INCOMPLETE', label: 'Work not completed' },
+    { value: 'WORK_POOR_QUALITY', label: 'Poor quality of work' },
+    { value: 'PROVIDER_NO_SHOW', label: 'Provider did not show up' },
+    { value: 'PROVIDER_LATE', label: 'Provider was late' },
+    { value: 'PAYMENT_DISPUTE', label: 'Payment issue' },
+    { value: 'DAMAGED_PROPERTY', label: 'Damaged property' },
+    { value: 'SAFETY_ISSUE', label: 'Safety issue' },
+    { value: 'OTHER', label: 'Other' },
+];
 
 // Dispute Statuses
 export const DISPUTE_STATUS = {
@@ -77,7 +103,9 @@ export const SERVICE_CATEGORIES = [
 // Validation Rules
 export const VALIDATION = {
     PASSWORD_MIN_LENGTH: 8,
+    JOB_TITLE_MIN_LENGTH: 10,
     JOB_TITLE_MAX_LENGTH: 100,
+    JOB_DESCRIPTION_MIN_LENGTH: 50,
     JOB_DESCRIPTION_MAX_LENGTH: 1000,
     PROVIDER_MESSAGE_MAX_LENGTH: 500,
     MAX_JOB_PHOTOS: 5,
@@ -135,10 +163,14 @@ export const API_ENDPOINTS = {
 // Status Badge Colors
 export const STATUS_COLORS = {
     [JOB_STATUS.OPEN]: 'bg-blue-100 text-blue-800',
+    [JOB_STATUS.IN_REVIEW]: 'bg-purple-100 text-purple-800',
     [JOB_STATUS.IN_PROGRESS]: 'bg-yellow-100 text-yellow-800',
     [JOB_STATUS.COMPLETED]: 'bg-green-100 text-green-800',
-    [JOB_STATUS.CONFIRMED]: 'bg-emerald-100 text-emerald-800',
-    [JOB_STATUS.DISPUTED]: 'bg-red-100 text-red-800',
+    [JOB_STATUS.CANCELLED]: 'bg-gray-100 text-gray-800',
+
+    [TRANSACTION_STATUS.PAID]: 'bg-emerald-100 text-emerald-800',
+    [TRANSACTION_STATUS.DISPUTED]: 'bg-red-100 text-red-800',
+    [TRANSACTION_STATUS.RESOLVED]: 'bg-gray-100 text-gray-800',
 
     [APPLICATION_STATUS.PENDING]: 'bg-gray-100 text-gray-800',
     [APPLICATION_STATUS.ACCEPTED]: 'bg-green-100 text-green-800',
@@ -165,7 +197,6 @@ export const ROUTES = {
 
     // Provider
     PROVIDER_DASHBOARD: '/provider/dashboard',
-    BROWSE_JOBS: '/provider/browse-jobs',
     PROVIDER_JOB_DETAILS: (id) => `/provider/jobs/${id}`,
     MY_APPLICATIONS: '/provider/applications',
     EDIT_PROFILE: '/provider/profile/edit',

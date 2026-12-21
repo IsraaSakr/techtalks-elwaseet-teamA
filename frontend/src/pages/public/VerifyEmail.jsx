@@ -13,7 +13,7 @@ import Antigravity from '../../components/ui/Antigravity';
 export const VerifyEmail = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const { verifyOTP } = useAuth();
+    const { verifyOTP, resendOTP } = useAuth();
 
     const email = location.state?.email || '';
     const [otp, setOtp] = useState('');
@@ -56,6 +56,9 @@ export const VerifyEmail = () => {
                 setTimeout(() => {
                     navigate(ROUTES.LOGIN);
                 }, 1500);
+            } else {
+                setVerificationStatus('error');
+                toast.error(result.error);
             }
         } catch (error) {
             setVerificationStatus('error');
@@ -72,12 +75,12 @@ export const VerifyEmail = () => {
         setVerificationStatus('idle'); 
         setResendCooldown(60); 
 
-        try {
-            console.log('Resending OTP to:', email);
-        } catch (error) {
-            toast.error('Failed to resend code. Please try again.');
+        const result = await resendOTP(email);
+        if (result.success) {
+            toast.success('A new code is on its way');
+        } else {
+            toast.error(result.error);
             setResendCooldown(0);
-            console.log(error)
         }
     };
 

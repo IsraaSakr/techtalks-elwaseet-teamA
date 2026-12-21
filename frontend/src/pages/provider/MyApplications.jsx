@@ -5,12 +5,17 @@ import { Badge } from '../../components/ui/badge';
 import { DollarSign, Calendar, MapPin, Search, Clock, CheckCircle, XCircle } from 'lucide-react';
 import { LoadingSpinner } from '../../components/shared/LoadingSpinner';
 import { EmptyState } from '../../components/shared/EmptyState';
-import { applicationsAPI } from '../../lib/api';
-import { formatCurrency, formatDate } from '../../lib/utils';
+import { applicationsAPI, transactionsAPI } from '../../lib/api';
+import { formatCurrency, formatDate, errorText } from '../../lib/utils';
+import { TRANSACTION_STATUS } from '../../lib/constants';
+import { Button } from '../../components/ui/button';
+import { StatusBadge } from '../../components/shared/StatusBadge';
+import toast from 'react-hot-toast';
 import ScrollReveal from '../../components/ui/ScrollReveal';
 
 export const MyApplications = () => {
     const [applications, setApplications] = useState([]);
+    const [transactions, setTransactions] = useState({});
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -19,15 +24,38 @@ export const MyApplications = () => {
 
     const fetchApplications = async () => {
         try {
-            setLoading(true);
-            const data = await applicationsAPI.getMyApplications();
-            setApplications(data.applications || []);
+            const [page, byJob] = await Promise.all([
+                applicationsAPI.getMyApplications({ size: 100 }),
+                transactionsAPI.getAllByJob(),
+            ]);
+            setApplications(page.content);
+            setTransactions(byJob);
         } catch (error) {
-            console.error('Error fetching applications:', error);
+            toast.error(errorText(error));
         } finally {
             setLoading(false);
         }
     };
+
+    // Runs one action (start, complete, withdraw), then reloads the list
+    const runAction = async (action, successMessage) => {
+        try {
+            await action();
+            toast.success(successMessage);
+        } catch (error) {
+            toast.error(errorText(error));
+        }
+        await fetchApplications();
+    };
+
+    const renderCard = (app) => (
+        <ApplicationCard
+            key={app.applicationId}
+            application={app}
+            transaction={app.status === 'ACCEPTED' ? transactions[app.jobId] : null}
+            onAction={runAction}
+        />
+    );
 
     const filterApplications = (status) => {
         if (!status) return applications;
@@ -74,7 +102,7 @@ export const MyApplications = () => {
                                 {applications.length === 0 ? (
                                     <EmptyState title="No applications yet" description="Browse available jobs and submit your first application" />
                                 ) : (
-                                    applications.map(app => <ApplicationCard key={app.id} application={app} />)
+                                    applications.map(renderCard)
                                 )}
                             </TabsContent>
 
@@ -82,7 +110,7 @@ export const MyApplications = () => {
                                 {filterApplications('PENDING').length === 0 ? (
                                     <EmptyState title="No pending applications" description="You don't have any pending applications" />
                                 ) : (
-                                    filterApplications('PENDING').map(app => <ApplicationCard key={app.id} application={app} />)
+                                    filterApplications('PENDING').map(renderCard)
                                 )}
                             </TabsContent>
 
@@ -90,7 +118,7 @@ export const MyApplications = () => {
                                 {filterApplications('ACCEPTED').length === 0 ? (
                                     <EmptyState title="No accepted applications" description="Your accepted applications will appear here" />
                                 ) : (
-                                    filterApplications('ACCEPTED').map(app => <ApplicationCard key={app.id} application={app} />)
+                                    filterApplications('ACCEPTED').map(renderCard)
                                 )}
                             </TabsContent>
 
@@ -98,7 +126,7 @@ export const MyApplications = () => {
                                 {filterApplications('REJECTED').length === 0 ? (
                                     <EmptyState title="No rejected applications" description="Your rejected applications will appear here" />
                                 ) : (
-                                    filterApplications('REJECTED').map(app => <ApplicationCard key={app.id} application={app} />)
+                                    filterApplications('REJECTED').map(renderCard)
                                 )}
                             </TabsContent>
                         </Tabs>
@@ -112,7 +140,15 @@ export const MyApplications = () => {
     );
 };
 
-const ApplicationCard = ({ application }) => {
+const ApplicationCard = ({ application, transaction, onAction }) => {
+    const [busy, setBusy] = useState(false);
+
+    const run = async (action, message) => {
+        setBusy(true);
+        await onAction(action, message);
+        setBusy(false);
+    };
+
     const getStatusConfig = (status) => {
         switch (status) {
             case 'PENDING':
@@ -134,7 +170,7 @@ const ApplicationCard = ({ application }) => {
             <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                 <div className="flex-1 space-y-3">
                     <div className="flex items-center justify-between sm:justify-start gap-3">
-                        <h3 className="font-bold text-gray-900 text-lg">Job #{application.jobId}</h3>
+                        <h3 className="font-bold text-gray-900 text-lg">{application.jobTitle}</h3>
                         <Badge className={`${statusConfig.color} border px-3 py-1 flex items-center gap-1.5`}>
                             <StatusIcon className="w-3.5 h-3.5" />
                             {application.status}
@@ -148,7 +184,7 @@ const ApplicationCard = ({ application }) => {
                     <div className="flex flex-wrap gap-4 pt-2">
                         <div className="flex items-center gap-1.5 text-sm font-medium bg-blue-50 px-3 py-1.5 rounded-full text-blue-700">
                             <DollarSign className="w-4 h-4" />
-                            <span>Quote: {formatCurrency(application.quote)}</span>
+                            <span>Quote: {formatCurrency(application.quotedPrice)}</span>
                         </div>
                         <div className="flex items-center gap-1.5 text-sm text-gray-600 px-2">
                             <Calendar className="w-4 h-4 text-gray-400" />
@@ -156,9 +192,37 @@ const ApplicationCard = ({ application }) => {
                         </div>
                         <div className="flex items-center gap-1.5 text-sm text-gray-500 px-2 ml-auto sm:ml-0">
                             <Clock className="w-4 h-4 text-gray-400" />
-                            <span>Applied {formatDate(application.createdAt)}</span>
+                            <span>Applied {formatDate(application.appliedAt)}</span>
                         </div>
                     </div>
+
+                    {application.status === 'PENDING' && (
+                        <Button size="sm" variant="outline" disabled={busy}
+                            onClick={() => run(() => applicationsAPI.cancel(application.applicationId), 'Application withdrawn')}>
+                            Withdraw application
+                        </Button>
+                    )}
+
+                    {transaction && (
+                        <div className="flex flex-wrap items-center gap-3 pt-3 border-t text-sm text-gray-600">
+                            <span>Payment: <StatusBadge status={transaction.status} /></span>
+                            {transaction.status === TRANSACTION_STATUS.COMMITTED && (
+                                <Button size="sm" disabled={busy}
+                                    onClick={() => run(() => transactionsAPI.start(transaction.transactionId), 'Work started')}>
+                                    Start work
+                                </Button>
+                            )}
+                            {transaction.status === TRANSACTION_STATUS.IN_PROGRESS && (
+                                <Button size="sm" disabled={busy}
+                                    onClick={() => run(() => transactionsAPI.complete(transaction.transactionId), 'Marked as complete. The customer can now confirm.')}>
+                                    Mark as complete
+                                </Button>
+                            )}
+                            {transaction.status === TRANSACTION_STATUS.COMPLETED && (
+                                <span>Waiting for {transaction.customerName} to confirm</span>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
